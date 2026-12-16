@@ -1367,6 +1367,7 @@ export async function forgotPasswordRequest(
   return apiRequest('/auth/forgot-password', {
     method: 'POST',
     auth: false,
+    timeoutMs: 45000,
     body: JSON.stringify({email, redirectTo}),
   });
 }

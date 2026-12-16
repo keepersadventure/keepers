@@ -83,11 +83,20 @@ android {
         applicationId "com.keepers.adventures"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 5
-        versionName "1.0.4"
+        versionCode 6
+        versionName "1.0.5"
         // Placeholder kept for RN tooling; cleartext also forced in AndroidManifest for local API.
-        // GOOGLE_MAPS_API_KEY from env/local.properties — empty disables tiles, not app boot
+        // GOOGLE_MAPS_API_KEY from env, -P, gradle.properties, or android/local.properties (gitignored).
+        // Empty disables tiles, not app boot — never commit the real key.
         def mapsKey = System.getenv("GOOGLE_MAPS_API_KEY") ?: (project.findProperty("GOOGLE_MAPS_API_KEY") ?: "")
+        if (!mapsKey) {
+            def localPropsFile = rootProject.file("local.properties")
+            if (localPropsFile.exists()) {
+                def localProps = new Properties()
+                localPropsFile.withInputStream { localProps.load(it) }
+                mapsKey = localProps.getProperty("GOOGLE_MAPS_API_KEY") ?: ""
+            }
+        }
         manifestPlaceholders = [usesCleartextTraffic: "true", GOOGLE_MAPS_API_KEY: mapsKey]
     }
 

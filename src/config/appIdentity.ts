@@ -9,7 +9,7 @@ import {Platform} from 'react-native';
  */
 export const APP_DISPLAY_NAME = 'Keepers Adventures';
 
-export const ANDROID_VERSION_NAME = '1.0.0';
+export const ANDROID_VERSION_NAME = '1.0.5';
 
 export const IOS_MARKETING_VERSION = '1.0';
 
