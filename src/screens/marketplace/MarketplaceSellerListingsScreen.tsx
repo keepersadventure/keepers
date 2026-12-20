@@ -193,7 +193,7 @@ export function MarketplaceSellerListingsScreen({navigation}: Props) {
         ListEmptyComponent={
           <EmptyState
             title="No listings in this view"
-            message="Create a draft listing. Admin reviews before it appears in the marketplace."
+            message="Create a draft listing. Admin reviews before it appears. Buyers contact you directly to arrange the deal."
             actionLabel="Create listing"
             onAction={() => navigation.navigate('MarketplaceListingEditor', {})}
           />

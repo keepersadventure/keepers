@@ -60,10 +60,9 @@ Luxury editorial identity (aligned with Keepers website):
 
 Client brand + photography are local:
 
-- `assets/brand/logo-complete-*.png` — full emblem + KEEPERS wordmark
-- `assets/brand/logo-emblem-*.png` — Jeep / victory-hand mark (app icon)
-- `assets/brand/logo-wordmark-*.png` — KEEPERS typography
+- `assets/brand/logo-light.png` / `logo-dark.png` — archive KEEPERS ADVENTURES 4x4 lockup
+- `assets/brand/app-icon.png` — archive compact / launcher mark
 - `BrandLogo` (`variant`: complete | emblem | wordmark) via `src/brand/assets.ts`
 - `assets/images/{heroes,trips,events,gallery,vehicles}/` → `src/data/images.ts`
 
-See `assets/brand/README.md` for source files and regeneration notes.
+See `assets/brand/README.md` for the archive lockup files.

@@ -24,29 +24,38 @@ import {
   Screen,
   VideoPlayer,
 } from '../../components';
-import {showAlert} from '../../alerts';
+import {showAlert, showConfirm, showToast} from '../../alerts';
 import type {ApiError} from '../../api/client';
 import {
   CommunityComment,
   CommunityPost,
   addCommunityCommentRequest,
   communityAssetUrl,
+  deleteCommunityPostRequest,
   getCommunityPostRequest,
   listCommunityCommentsRequest,
   toggleCommunityReactionRequest,
 } from '../../api/communityApi';
+import {useApp} from '../../context/AppContext';
 import {RootStackParamList} from '../../navigation/types';
 import {colors, spacing, surfaces, typography, useThemeColors} from '../../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CommunityPostDetail'>;
 
-function authorLabel(first?: string | null, last?: string | null, user?: string | null) {
+function authorLabel(
+  first?: string | null,
+  last?: string | null,
+  user?: string | null,
+  deleted?: boolean,
+) {
+  if (deleted) return 'Deleted Member';
   const full = [first, last].filter(Boolean).join(' ');
   return full || user || 'Member';
 }
 
-export function CommunityPostDetailScreen({route}: Props) {
+export function CommunityPostDetailScreen({route, navigation}: Props) {
   const {postId} = route.params;
+  const {user} = useApp();
   const theme = useThemeColors();
   const insets = useSafeAreaInsets();
   const [post, setPost] = useState<CommunityPost | null>(null);
@@ -55,7 +64,11 @@ export function CommunityPostDetailScreen({route}: Props) {
   const [error, setError] = useState<string | null>(null);
   const [commentText, setCommentText] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
+  const isOwnPost = Boolean(
+    post && user?.id && (post.authorId === user.id || post.author?.id === user.id),
+  );
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -95,6 +108,33 @@ export function CommunityPostDetailScreen({route}: Props) {
       });
     } catch {
       /* ignore */
+    }
+  };
+
+  const onDeletePost = async () => {
+    if (!post || !isOwnPost || deleting) return;
+    const confirmed = await showConfirm({
+      type: 'warning',
+      title: 'Delete post?',
+      message: 'This removes your post from Community for everyone.',
+      confirmText: 'Delete',
+      destructive: true,
+    });
+    if (!confirmed) return;
+    setDeleting(true);
+    try {
+      await deleteCommunityPostRequest(post.id);
+      showToast({type: 'success', message: 'Post deleted'});
+      navigation.goBack();
+    } catch (err) {
+      const apiErr = err as ApiError;
+      showAlert({
+        type: 'error',
+        title: 'Could not delete post',
+        message: apiErr?.message || 'Try again',
+      });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -175,6 +215,7 @@ export function CommunityPostDetailScreen({route}: Props) {
                 post.author.firstName,
                 post.author.lastName,
                 post.author.username,
+                post.author.deleted,
               )}
             </Text>
           </View>
@@ -224,6 +265,21 @@ export function CommunityPostDetailScreen({route}: Props) {
                 {post.commentCount ?? comments.length}
               </Text>
             </View>
+            {isOwnPost ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Delete post"
+                disabled={deleting}
+                onPress={() => {
+                  void onDeletePost();
+                }}
+                style={styles.actionBtn}>
+                <Icon name="trash" size={20} color={colors.orange} />
+                <Text style={{color: colors.orange}}>
+                  {deleting ? 'Deleting…' : 'Delete'}
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
 
           <Text style={[styles.section, {color: theme.textMuted}]}>Comments</Text>
@@ -240,6 +296,7 @@ export function CommunityPostDetailScreen({route}: Props) {
                     c.author.firstName,
                     c.author.lastName,
                     c.author.username,
+                    c.author.deleted,
                   )}
                 </Text>
                 <Text style={[styles.commentBody, {color: theme.textMuted}]}>

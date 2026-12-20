@@ -10,7 +10,6 @@ import {useNavigation} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {
-  AppHeader,
   BackHeader,
   EmptyState,
   RemoteImage,
@@ -75,7 +74,7 @@ export function GalleryScreen() {
 
   return (
     <Screen scroll padded={false} edges={['top']}>
-      {isTab ? <AppHeader /> : <BackHeader title="Gallery" />}
+      {isTab ? null : <BackHeader title="Gallery" />}
       <View style={[styles.pad, {paddingBottom: bottomPad}]}>
         <Text style={[styles.kicker, {color: theme.textMuted}]}>Media</Text>
         <Text style={[styles.title, {color: theme.text}]}>Gallery</Text>

@@ -27,9 +27,8 @@ export type RootStackParamList = {
     message: string;
   };
   Notifications: undefined;
-  NotificationPreferences: undefined;
-  HomepagePreferences: undefined;
   EditProfile: undefined;
+  MembershipDetails: undefined;
   Garage: undefined;
   GarageVehicleForm: {vehicleId?: string} | undefined;
   Sponsors: undefined;
@@ -39,7 +38,6 @@ export type RootStackParamList = {
   MembersDirectory: undefined;
   MemberProfile: {memberId: string};
   About: undefined;
-  DisplayMode: undefined;
   ClubProtocols: undefined;
   SafetyBriefing: undefined;
   ClubBrochure: undefined;
@@ -82,8 +80,6 @@ export type RootStackParamList = {
   RewardsHub: undefined;
   MarketplaceHome: undefined;
   MarketplaceListingDetail: {listingId: string};
-  MarketplaceCart: undefined;
-  MarketplaceOrders: undefined;
   MarketplaceSellerListings: undefined;
   MarketplaceListingEditor: {listingId?: string} | undefined;
   AcademyAssessment: {manualId: string; manualTitle?: string};

@@ -13,7 +13,7 @@ Tokens are stored in AsyncStorage (`access_token` / `refresh_token`). Theme pref
 - Login / signup / logout → Express + Supabase Auth
 - Forgot password → email reset link with deep link `keepers://auth/reset-password`
 - Change password → `POST /auth/change-password` (reauth with current password)
-- Delete account → `POST /auth/delete-account` with password confirmation
+- Delete account → `POST /auth/delete-account` with password confirmation and `confirm: true`
 - No OTP / demo credentials
 
 ## Content

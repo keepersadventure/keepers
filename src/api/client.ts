@@ -53,30 +53,42 @@ export async function loadStoredAccessToken() {
   return memoryAccessToken;
 }
 
+export async function restoreSessionTokens(): Promise<string | null> {
+  const access = await loadStoredAccessToken();
+  if (access) {
+    return access;
+  }
+  return refreshAccessToken();
+}
+
 export async function clearTokens() {
   memoryAccessToken = null;
   await ensureTokenMigration();
   await secureClearTokens();
 }
 
-async function refreshAccessToken(): Promise<string | null> {
+export async function refreshAccessToken(): Promise<string | null> {
   await ensureTokenMigration();
   const refreshToken = await secureGetToken('refresh');
   if (!refreshToken) return null;
-  const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({refreshToken}),
-  });
-  const json = (await res.json()) as
-    | ApiSuccess<{session: {access_token: string; refresh_token: string}}>
-    | ApiFailure;
-  if (!res.ok || !json.success) return null;
-  await setTokens(
-    json.data.session.access_token,
-    json.data.session.refresh_token,
-  );
-  return json.data.session.access_token;
+  try {
+    const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({refreshToken}),
+    });
+    const json = (await res.json()) as
+      | ApiSuccess<{session: {access_token: string; refresh_token: string}}>
+      | ApiFailure;
+    if (!res.ok || !json.success) return null;
+    await setTokens(
+      json.data.session.access_token,
+      json.data.session.refresh_token,
+    );
+    return json.data.session.access_token;
+  } catch {
+    return null;
+  }
 }
 
 export async function apiRequest<T>(

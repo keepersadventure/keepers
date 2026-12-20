@@ -169,6 +169,10 @@ export function mapApiTrip(t: any): Trip {
       : undefined,
     maxParticipants: t.maxParticipants || 0,
     registeredCount: t.registeredCount || 0,
+    occupiedCount:
+      t.occupiedCount != null
+        ? Number(t.occupiedCount)
+        : (t.registeredCount || 0) + (t.pendingCount || 0),
     pendingCount: t.pendingCount || 0,
     vehicleRequirements: t.vehicleRequirements || '',
     instructions: t.instructions || '',
@@ -232,6 +236,10 @@ export function mapApiTrip(t: any): Trip {
     })),
     status: t.status,
     publishStatus: t.publishStatus || undefined,
+    lifecyclePhase: t.lifecyclePhase || undefined,
+    registrationOpen: t.registrationOpen,
+    registrationClosed: t.registrationClosed,
+    myAttendance: t.myAttendance || null,
     myRegistration: t.myRegistration
       ? {
           id: t.myRegistration.id,
@@ -477,7 +485,7 @@ export async function fetchSignupLevels() {
 }
 
 export async function fetchMe() {
-  return apiRequest<any>('/auth/me');
+  return apiRequest<any>('/auth/me', {timeoutMs: 45000});
 }
 
 export async function fetchHome() {
@@ -1396,7 +1404,7 @@ export async function resetPasswordWithTokenRequest(
 export async function deleteAccountRequest(password: string) {
   return apiRequest('/auth/delete-account', {
     method: 'POST',
-    body: JSON.stringify({password}),
+    body: JSON.stringify({password, confirm: true}),
   });
 }
 

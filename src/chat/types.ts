@@ -27,6 +27,7 @@ export type ChatMessage = {
     name: string;
     avatar?: string | null;
     isAdmin?: boolean;
+    deleted?: boolean;
   } | null;
   attachments: ChatAttachment[];
   createdAt: string;

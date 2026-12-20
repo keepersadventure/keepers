@@ -6,6 +6,7 @@ export {MarshallSpecializationBadges} from './MarshallSpecializationBadges';
 export {AdventureCalendar} from './AdventureCalendar';
 export {AdventureCarousel} from './AdventureCarousel';
 export {AppHeader} from './AppHeader';
+export {AppTabBar} from './AppTabBar';
 export {Avatar} from './Avatar';
 export {BackHeader} from './BackHeader';
 export {BrandLogo} from './BrandLogo';

@@ -29,6 +29,11 @@ export function consumePendingDeepLink(): string | null {
 
 function openTrip(tripId: string) {
   if (!navigationRef?.isReady()) return false;
+  const routeNames = navigationRef.getRootState()?.routeNames ?? [];
+  if (!routeNames.includes('TripDetails')) {
+    stashPendingDeepLink(`keepers://trips/${tripId}`);
+    return false;
+  }
   navigationRef.navigate('TripDetails', {tripId});
   return true;
 }
@@ -67,7 +72,9 @@ export function navigateFromDeepLink(raw: string | null | undefined): boolean {
 
     const tripMatch = link.match(/trips\/([0-9a-fA-F-]{36})/);
     if (tripMatch?.[1]) {
-      return openTrip(tripMatch[1]);
+      const opened = openTrip(tripMatch[1]);
+      if (!opened) stashPendingDeepLink(`keepers://trips/${tripMatch[1]}`);
+      return opened;
     }
 
     if (link.includes('/progress/trips/')) {

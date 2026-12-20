@@ -219,18 +219,6 @@ export const DRAWER_SECTIONS: DrawerSectionConfig[] = [
         target: {kind: 'stack', screen: 'EditProfile'},
       },
       {
-        id: 'notification-prefs',
-        label: 'Notification Preferences',
-        icon: 'bell',
-        target: {kind: 'stack', screen: 'NotificationPreferences'},
-      },
-      {
-        id: 'display-mode',
-        label: 'Display Mode',
-        icon: 'eye',
-        target: {kind: 'stack', screen: 'DisplayMode'},
-      },
-      {
         id: 'about',
         label: 'About Keepers',
         icon: 'about',

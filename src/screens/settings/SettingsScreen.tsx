@@ -5,7 +5,6 @@ import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {showAlert} from '../../alerts';
 import {
-  AppHeader,
   Avatar,
   ConfirmModal,
   Icon,
@@ -39,7 +38,7 @@ export function SettingsScreen() {
   const navigation = useNavigation<Nav>();
   const theme = useThemeColors();
   const insets = useSafeAreaInsets();
-  const {user, displayMode, logout, deleteAccount} = useApp();
+  const {user, logout, deleteAccount} = useApp();
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
@@ -78,7 +77,12 @@ export function SettingsScreen() {
       await deleteAccount(deletePassword);
       setDeleteOpen(false);
       setDeletePassword('');
-      // Session cleared → RootNavigator shows auth stack (login).
+      showAlert({
+        type: 'success',
+        title: 'Account deleted',
+        message:
+          'Your Keepers account has been deleted. You have been signed out and local membership data was cleared.',
+      });
     } catch (error) {
       showAlert({
         type: 'error',
@@ -101,29 +105,13 @@ export function SettingsScreen() {
           value: [user.membershipNumber, user.membership]
             .filter(Boolean)
             .join(' · ') || undefined,
-          onPress: () => navigation.navigate('EditProfile'),
+          onPress: () => navigation.navigate('MembershipDetails'),
         },
       ],
     },
     {
       title: 'Preferences',
       items: [
-        {
-          icon: 'bell',
-          label: 'Notification Preferences',
-          onPress: () => navigation.navigate('NotificationPreferences'),
-        },
-        {
-          icon: 'home',
-          label: 'Home Preferences',
-          onPress: () => navigation.navigate('HomepagePreferences'),
-        },
-        {
-          icon: 'eye',
-          label: 'Display Mode',
-          value: displayMode === 'dark' ? 'Dark' : 'Light',
-          onPress: () => navigation.navigate('DisplayMode'),
-        },
         {
           icon: 'eye-off',
           label: 'Blocked Members',
@@ -169,7 +157,6 @@ export function SettingsScreen() {
       padded={false}
       edges={['top']}
       scrollHandleRef={scrollHandleRef}>
-      <AppHeader />
       <View style={[styles.content, {paddingBottom: tabClearance}]}>
         <Text style={[styles.screenKicker, {color: theme.textMuted}]}>
           Profile
@@ -240,7 +227,7 @@ export function SettingsScreen() {
         <ConfirmModal
           visible={deleteOpen}
           title="Delete account?"
-          message="This permanently deletes your Keepers account, profile data, and related media. Enter your password to confirm."
+          message="This permanently deletes your Keepers account. Your name becomes Deleted Member on past posts, comments, and chats. Upcoming trip places are cancelled, marketplace listings are unpublished, and personal profile data, photos, and device notifications are removed. Historical trip attendance is kept without your identity. Enter your password to confirm."
           confirmLabel={deleting ? 'Deleting…' : 'Delete permanently'}
           cancelLabel="Cancel"
           danger

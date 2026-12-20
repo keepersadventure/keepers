@@ -30,7 +30,7 @@ import {
 import {
   ApiError,
   clearTokens,
-  loadStoredAccessToken,
+  restoreSessionTokens,
   setTokens,
   wakeApiIfNeeded,
 } from '../api/client';
@@ -57,6 +57,15 @@ import {
   TripStatus,
   UserProfile,
 } from '../types';
+
+const usernameFromSignupEmail = (email: string): string => {
+  const local = email.trim().toLowerCase().split('@')[0] || 'keeper';
+  let handle = local.replace(/[^a-z0-9._]/g, '');
+  if (handle.length < 3) {
+    handle = `${handle}keeper`;
+  }
+  return handle.slice(0, 40);
+};
 
 const EMPTY_USER: UserProfile = {
   id: '',
@@ -189,13 +198,41 @@ function isNetworkError(err: unknown): boolean {
   if (e.name === 'TypeError') {
     return true;
   }
+  const code = (e.code || '').toUpperCase();
+  if (
+    code === 'TIMEOUT' ||
+    code === 'NETWORK_ERROR' ||
+    code === 'INVALID_RESPONSE'
+  ) {
+    return true;
+  }
   const msg = (e.message || '').toLowerCase();
   return (
     msg.includes('network') ||
     msg.includes('failed to fetch') ||
-    msg.includes('network request failed')
+    msg.includes('network request failed') ||
+    msg.includes('timed out')
   );
 }
+
+function isAuthFailure(err: unknown): boolean {
+  if (!err || typeof err !== 'object') {
+    return false;
+  }
+  const code = String((err as ApiError).code || '').toUpperCase();
+  return (
+    code === 'UNAUTHORIZED' ||
+    code === 'FORBIDDEN' ||
+    code === 'SUSPENDED' ||
+    code === 'ACCOUNT_DELETED' ||
+    code === 'PENDING_APPROVAL'
+  );
+}
+
+const wait = (ms: number) =>
+  new Promise<void>(resolve => {
+    setTimeout(resolve, ms);
+  });
 
 function upsertTrip(list: Trip[], trip: Trip): Trip[] {
   const idx = list.findIndex(t => t.id === trip.id);
@@ -312,8 +349,8 @@ export function AppProvider({children}: {children: React.ReactNode}) {
         setMembers(directory);
       }
 
-      // Enough cached shell data to enter the app without a blank Discover.
-      return Boolean(me && home && nextTrips);
+      // Cached profile is enough to restore the session after a cold start.
+      return Boolean(me);
     },
     [queryClient],
   );
@@ -544,7 +581,7 @@ export function AppProvider({children}: {children: React.ReactNode}) {
       const [theme, themeBrand, token] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.theme),
         AsyncStorage.getItem(STORAGE_KEYS.themeBrandVersion),
-        loadStoredAccessToken(),
+        restoreSessionTokens(),
       ]);
 
       // Product default is dark (Keepers Vision 2030). Migrate once so older
@@ -572,67 +609,71 @@ export function AppProvider({children}: {children: React.ReactNode}) {
         ? hydrateFromQueryCache(cachedUserId)
         : false;
 
+      const restoreFromNetwork = async () => {
+        await wakeApiIfNeeded(20000);
+        let lastError: unknown;
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          try {
+            await loadSessionData(cachedUserId);
+            setOffline(false);
+            setAuthMode('app');
+            revalidateInBackground().catch(() => undefined);
+            return;
+          } catch (err) {
+            lastError = err;
+            if (isAuthFailure(err)) {
+              throw err;
+            }
+            if (attempt < 2) {
+              await wait(700 * (attempt + 1));
+            }
+          }
+        }
+        throw lastError;
+      };
+
       if (hadCache) {
-        // Instant UI from persistent cache; versions sync, reload only if changed
+        // Instant UI from persistent cache; refresh session in background.
         setHomeError(null);
         setAuthMode('app');
         setBootstrapped(true);
-        revalidateInBackground(cachedUserId)
-          .then(changed => {
-            if (changed) {
-              return loadSessionData(cachedUserId);
-            }
-            return cachedUserId;
-          })
-          .catch(err => {
-            if (isNetworkError(err)) {
-              setOffline(true);
-            } else {
-              const apiErr = err as ApiError;
-              const code = (apiErr?.code || '').toUpperCase();
-              if (
-                code === 'UNAUTHORIZED' ||
-                code === 'FORBIDDEN' ||
-                code.includes('AUTH') ||
-                code.includes('TOKEN')
-              ) {
-                clearTokens().then(() => {
-                  clearAccountCache(cachedUserId);
-                  setUser(EMPTY_USER);
-                  setAuthMode('auth');
-                });
-              }
-            }
+        restoreFromNetwork().catch(err => {
+          if (isNetworkError(err) || !isAuthFailure(err)) {
+            setOffline(true);
+            return;
+          }
+          clearTokens().then(() => {
+            clearAccountCache(cachedUserId);
+            setUser(EMPTY_USER);
+            setAuthMode('auth');
           });
+        });
         return;
       }
 
       try {
-        await loadSessionData(cachedUserId);
-        setAuthMode('app');
-        revalidateInBackground().catch(() => undefined);
+        await restoreFromNetwork();
       } catch (err) {
-        if (isNetworkError(err)) {
-          setOffline(true);
-          setAuthMode('auth');
-          return;
-        }
-        const apiErr = err as ApiError;
-        const code = (apiErr?.code || '').toUpperCase();
-        if (
-          code === 'UNAUTHORIZED' ||
-          code === 'FORBIDDEN' ||
-          code.includes('AUTH') ||
-          code.includes('TOKEN')
-        ) {
+        if (isAuthFailure(err)) {
           await clearTokens();
           await clearAccountCache(cachedUserId);
           setUser(EMPTY_USER);
+          setAuthMode('auth');
+          return;
         }
-        setAuthMode('auth');
+        // Tokens are still valid. Keep the session and retry instead of forcing login.
+        setOffline(true);
+        if (cachedUserId) {
+          setUser(prev =>
+            prev.id ? prev : {...EMPTY_USER, id: cachedUserId},
+          );
+        }
+        setAuthMode('app');
+        restoreFromNetwork().catch(() => undefined);
       }
     } catch {
-      setAuthMode('auth');
+      const token = await restoreSessionTokens().catch(() => null);
+      setAuthMode(token ? 'app' : 'auth');
     } finally {
       setBootstrapped(true);
     }
@@ -754,10 +795,7 @@ export function AppProvider({children}: {children: React.ReactNode}) {
       try {
         await wakeApiIfNeeded(90000);
         const username =
-          partial.username ||
-          `${partial.firstName || 'keeper'}.${partial.lastName || 'member'}`
-            .toLowerCase()
-            .replace(/\s+/g, '');
+          partial.username || usernameFromSignupEmail(partial.email);
 
         await signupRequest({
           firstName: partial.firstName || '',
@@ -790,7 +828,9 @@ export function AppProvider({children}: {children: React.ReactNode}) {
           );
         }
         if (apiErr?.code === 'USERNAME_TAKEN') {
-          throw new Error(apiErr.message || 'Username is already taken.');
+          throw new Error(
+            'Could not create this account. Please try again with a different email.',
+          );
         }
         if (
           apiErr?.code === 'LEVEL_REQUIRED' ||
@@ -881,22 +921,13 @@ export function AppProvider({children}: {children: React.ReactNode}) {
       } catch (err) {
         if (isNetworkError(err)) {
           setOffline(true);
+          throw asError(err, 'Unable to delete account. Check your connection and retry.');
         }
 
-        // Auth may already be gone after a partial server delete (token revoked /
-        // user removed). Clear local session so the user lands on login.
         const apiErr = err as ApiError | undefined;
         const code = String(apiErr?.code || '');
-        const msg = String(apiErr?.message || '').toLowerCase();
-        const accountLikelyGone =
-          code === 'FOREIGN_KEY' ||
-          code === 'UNAUTHORIZED' ||
-          code === 'INVALID_TOKEN' ||
-          msg.includes('invalid or expired token') ||
-          msg.includes('user not found') ||
-          msg.includes('related record not found');
-
-        if (accountLikelyGone) {
+        // Only treat the account as gone after the server confirms deletion.
+        if (code === 'ACCOUNT_DELETED') {
           await finishLocalDelete();
           return;
         }

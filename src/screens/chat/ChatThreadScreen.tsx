@@ -85,6 +85,7 @@ import {ChatAttachment, ChatConversation, ChatMessage} from '../../chat/types';
 import {useApp} from '../../context/AppContext';
 import {RootStackParamList} from '../../navigation/types';
 import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
+import {useAppTabBarOffset} from '../../navigation/AppChromeContext';
 import {
   colors,
   radii,
@@ -110,6 +111,7 @@ const recorder = Sound;
 export function ChatThreadScreen({navigation, route}: Props) {
   const theme = useThemeColors();
   const insets = useSafeAreaInsets();
+  const tabBarOffset = useAppTabBarOffset();
   const {user} = useApp();
   const conversationId = route.params.conversationId;
   const listRef = useRef<FlashListRef<ChatMessage>>(null);
@@ -723,7 +725,7 @@ export function ChatThreadScreen({navigation, route}: Props) {
         );
       }
 
-      if (!mine && item.sender?.id) {
+      if (!mine && item.sender?.id && !item.sender.deleted) {
         actions.push({
           label: 'View profile',
           variant: 'secondary',
@@ -1087,7 +1089,7 @@ export function ChatThreadScreen({navigation, route}: Props) {
         {!mine ? (
           <Pressable
             onPress={() => {
-              if (item.sender?.id) {
+              if (item.sender?.id && !item.sender.deleted) {
                 navigation.navigate('MemberProfile', {
                   memberId: item.sender.id,
                 });
@@ -1157,8 +1159,8 @@ export function ChatThreadScreen({navigation, route}: Props) {
     <KeyboardAvoidingView
       style={[styles.root, {backgroundColor: theme.bg}]}
       behavior="padding"
-      keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}>
-      <View style={{paddingHorizontal: spacing.lg, paddingTop: insets.top}}>
+      keyboardVerticalOffset={0}>
+      <View style={{paddingHorizontal: spacing.lg}}>
         <BackHeader title="Chat" />
       </View>
       <View style={[surfaces.glass, styles.headerMeta]}>
@@ -1275,7 +1277,11 @@ export function ChatThreadScreen({navigation, route}: Props) {
       ) : null}
 
       {conversation?.isReadonly ? (
-        <Text style={[styles.readonly, {color: theme.textMuted}]}>
+        <Text
+          style={[
+            styles.readonly,
+            {color: theme.textMuted, marginBottom: tabBarOffset || undefined},
+          ]}>
           This conversation is read-only.
         </Text>
       ) : (
@@ -1283,7 +1289,13 @@ export function ChatThreadScreen({navigation, route}: Props) {
           style={[
             surfaces.glassPanel,
             styles.composer,
-            {paddingBottom: Math.max(insets.bottom, spacing.md)},
+            {
+              paddingBottom:
+                tabBarOffset > 0
+                  ? spacing.md
+                  : Math.max(insets.bottom, spacing.md),
+              marginBottom: tabBarOffset || spacing.sm,
+            },
           ]}>
           {recording ? (
             <View style={styles.recordRow}>

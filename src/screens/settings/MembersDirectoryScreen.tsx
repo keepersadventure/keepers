@@ -11,7 +11,6 @@ import {useNavigation} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {
-  AppHeader,
   Avatar,
   BackHeader,
   EmptyState,
@@ -256,7 +255,6 @@ export function MembersDirectoryScreen() {
 
   return (
     <Screen scroll padded={false} edges={['top']}>
-      {isTab ? <AppHeader /> : null}
       <View style={[styles.pad, {paddingBottom: tabClearance}]}>
         {isTab ? null : <BackHeader />}
         <Text style={[styles.kicker, {color: theme.textMuted}]}>Community</Text>

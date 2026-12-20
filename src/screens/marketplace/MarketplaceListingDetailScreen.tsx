@@ -33,7 +33,6 @@ import {
   getMarketplaceListingRequest,
   listSimilarMarketplaceListingsRequest,
   toggleMarketplaceFavoriteRequest,
-  upsertMarketplaceCartItemRequest,
 } from '../../api/communityApi';
 import {openListingChat} from '../../chat/chatApi';
 import {useApp} from '../../context/AppContext';
@@ -61,7 +60,6 @@ export function MarketplaceListingDetailScreen({route, navigation}: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [imageIndex, setImageIndex] = useState(0);
-  const [adding, setAdding] = useState(false);
   const [chatting, setChatting] = useState(false);
   const [contactBusy, setContactBusy] = useState(false);
   const [revealedPhone, setRevealedPhone] = useState<string | null>(null);
@@ -203,31 +201,6 @@ export function MarketplaceListingDetailScreen({route, navigation}: Props) {
       });
     } finally {
       setContactBusy(false);
-    }
-  };
-
-  const onAddToCart = async () => {
-    if (!listing) return;
-    setAdding(true);
-    try {
-      await upsertMarketplaceCartItemRequest({
-        listingId: listing.id,
-        quantity: 1,
-      });
-      showAlert({
-        type: 'success',
-        title: 'Added to cart',
-        message: 'Item saved in your marketplace cart.',
-      });
-    } catch (err) {
-      const apiErr = err as ApiError;
-      showAlert({
-        type: 'error',
-        title: 'Could not add',
-        message: apiErr?.message || 'Try again',
-      });
-    } finally {
-      setAdding(false);
     }
   };
 
@@ -405,7 +378,7 @@ export function MarketplaceListingDetailScreen({route, navigation}: Props) {
                 </Text>
               ) : null}
             </View>
-            {listing.sellerId ? (
+            {listing.sellerId && !listing.seller?.deleted ? (
               <Pressable
                 onPress={() =>
                   navigation.navigate('MemberProfile', {
@@ -445,9 +418,13 @@ export function MarketplaceListingDetailScreen({route, navigation}: Props) {
                 />
               ) : (
                 <Text style={[styles.contactHint, {color: theme.stone}]}>
-                  Phone not shared — chat is the primary contact option.
+                  Phone not shared — Chat with Seller is the way to arrange this listing.
                 </Text>
               )}
+              <Text style={[styles.directDealHint, {color: theme.textMuted}]}>
+                Pricing, pickup and payment are arranged directly between members.
+                Keepers does not process Marketplace payments.
+              </Text>
             </View>
           ) : (
             <Button
@@ -494,7 +471,7 @@ export function MarketplaceListingDetailScreen({route, navigation}: Props) {
               theme={theme}
             />
             <DetailRow
-              label="Available"
+              label="Quantity listed"
               value={String(listing.inventory)}
               theme={theme}
             />
@@ -556,19 +533,6 @@ export function MarketplaceListingDetailScreen({route, navigation}: Props) {
             </View>
           ) : null}
 
-          <Button
-            label={adding ? 'Adding…' : 'Add to cart'}
-            variant="secondary"
-            loading={adding}
-            onPress={() => {
-              void onAddToCart();
-            }}
-          />
-          <Button
-            label="View cart"
-            variant="ghost"
-            onPress={() => navigation.navigate('MarketplaceCart')}
-          />
         </View>
       </ScrollView>
     </Screen>
@@ -652,6 +616,7 @@ const styles = StyleSheet.create({
   sellerName: {...typography.title, fontSize: 15},
   actions: {gap: spacing.sm},
   contactHint: {...typography.caption, textAlign: 'center'},
+  directDealHint: {...typography.caption, textAlign: 'center', lineHeight: 18},
   block: {gap: spacing.sm},
   blockTitle: {...typography.title, fontSize: 16},
   desc: {...typography.body, lineHeight: 22},

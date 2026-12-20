@@ -27,6 +27,7 @@ import {
   type MeasureInWindow,
 } from '../context/ScreenKeyboardContext';
 import {useApp} from '../context/AppContext';
+import {useAppChromeOptional} from '../navigation/AppChromeContext';
 import {spacing, useThemeColors} from '../theme';
 
 type ScrollViewRef = ElementRef<typeof ScrollView>;
@@ -75,10 +76,16 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const theme = useThemeColors();
   const {refreshAppData} = useApp();
+  const chrome = useAppChromeOptional();
   const [refreshing, setRefreshing] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
-  const paddingTop = edges.includes('top') ? insets.top : 0;
-  const paddingBottom = edges.includes('bottom') ? insets.bottom : 0;
+  const paddingTop = chrome?.headerVisible
+    ? 0
+    : edges.includes('top')
+      ? insets.top
+      : 0;
+  const paddingBottom =
+    (edges.includes('bottom') ? insets.bottom : 0) + (chrome?.contentInset ?? 0);
   const canRefresh = scroll && (refreshable ?? true);
   const innerScrollRef = useRef<ScrollViewRef | null>(null);
   const offsetY = useRef(0);

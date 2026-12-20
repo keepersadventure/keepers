@@ -12,7 +12,6 @@ import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {
-  AppHeader,
   Avatar,
   BackHeader,
   Button,
@@ -24,13 +23,16 @@ import {
   Screen,
   VideoPlayer,
 } from '../../components';
+import {showAlert, showConfirm, showToast} from '../../alerts';
 import type {ApiError} from '../../api/client';
 import {
   CommunityPost,
   communityAssetUrl,
+  deleteCommunityPostRequest,
   listCommunityFeedRequest,
   toggleCommunityReactionRequest,
 } from '../../api/communityApi';
+import {useApp} from '../../context/AppContext';
 import {useIsMainTabRoot} from '../../navigation/useIsMainTabRoot';
 import {RootStackParamList} from '../../navigation/types';
 import {colors, spacing, surfaces, typography, useThemeColors} from '../../theme';
@@ -42,6 +44,7 @@ const TAB_BAR_MIN_OFFSET = 10;
 
 function authorName(post: CommunityPost): string {
   const a = post.author;
+  if (a.deleted) return 'Deleted Member';
   const full = [a.firstName, a.lastName].filter(Boolean).join(' ');
   return full || a.username || 'Member';
 }
@@ -60,9 +63,11 @@ function formatWhen(iso?: string | null): string {
 
 export function CommunityFeedScreen() {
   const navigation = useNavigation<Nav>();
+  const {user} = useApp();
   const theme = useThemeColors();
   const insets = useSafeAreaInsets();
   const isTab = useIsMainTabRoot();
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const tabClearance = isTab
     ? TAB_BAR_HEIGHT + Math.max(insets.bottom, TAB_BAR_MIN_OFFSET) + spacing.lg
     : spacing.xxl;
@@ -116,6 +121,36 @@ export function CommunityFeedScreen() {
       void loadFeed('initial');
     }, [loadFeed]),
   );
+
+  const isOwnPost = (post: CommunityPost) =>
+    Boolean(user?.id && (post.authorId === user.id || post.author?.id === user.id));
+
+  const onDelete = async (post: CommunityPost) => {
+    if (!isOwnPost(post) || deletingId) return;
+    const confirmed = await showConfirm({
+      type: 'warning',
+      title: 'Delete post?',
+      message: 'This removes your post from Community for everyone.',
+      confirmText: 'Delete',
+      destructive: true,
+    });
+    if (!confirmed) return;
+    setDeletingId(post.id);
+    try {
+      await deleteCommunityPostRequest(post.id);
+      setItems(prev => prev.filter(item => item.id !== post.id));
+      showToast({type: 'success', message: 'Post deleted'});
+    } catch (err) {
+      const apiErr = err as ApiError;
+      showAlert({
+        type: 'error',
+        title: 'Could not delete post',
+        message: apiErr?.message || 'Try again',
+      });
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   const onLike = async (post: CommunityPost) => {
     try {
@@ -222,16 +257,27 @@ export function CommunityFeedScreen() {
               {item.commentCount ?? 0}
             </Text>
           </View>
+          {isOwnPost(item) ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Delete post"
+              disabled={deletingId === item.id}
+              onPress={() => {
+                void onDelete(item);
+              }}
+              style={styles.actionBtn}>
+              <Icon name="trash" size={18} color={colors.orange} />
+              <Text style={[styles.actionText, {color: colors.orange}]}>
+                {deletingId === item.id ? 'Deleting…' : 'Delete'}
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
       </Pressable>
     );
   };
 
-  const header = isTab ? (
-    <AppHeader />
-  ) : (
-    <BackHeader title="Community" />
-  );
+  const header = isTab ? null : <BackHeader title="Community" />;
 
   if (loading && items.length === 0 && !error) {
     return (

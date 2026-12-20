@@ -16,6 +16,7 @@ export type CommunityAuthor = {
   lastName?: string | null;
   username?: string | null;
   avatarUrl?: string | null;
+  deleted?: boolean;
 };
 
 export type CommunityPostMedia = {
@@ -406,6 +407,7 @@ export type MarketplaceSeller = {
   membershipLabel?: string | null;
   membershipNumber?: string | null;
   memberSince?: string | null;
+  deleted?: boolean;
 };
 
 export type MarketplaceListing = {
@@ -433,32 +435,6 @@ export type MarketplaceListing = {
   updatedAt?: string | null;
   seller?: MarketplaceSeller | null;
   favoritedByMe?: boolean;
-};
-
-export type MarketplaceCart = {
-  items: Array<{
-    id: string;
-    listingId: string;
-    title: string;
-    quantity: number;
-    unitPriceCents: number;
-    currency: string;
-    inventory: number;
-    listingStatus: string;
-    lineTotalCents: number;
-    images: string[];
-  }>;
-  subtotalCents: number;
-  currency: string;
-};
-
-export type MarketplaceOrder = {
-  id: string;
-  buyerId?: string;
-  status: string;
-  totalCents: number;
-  currency: string;
-  createdAt: string;
 };
 
 export async function listMarketplaceCategoriesRequest() {
@@ -596,46 +572,6 @@ export async function listSimilarMarketplaceListingsRequest(
 export async function getMarketplaceListingContactRequest(listingId: string) {
   return apiRequest<{available: boolean; phone: string | null}>(
     `/marketplace/listings/${listingId}/contact`,
-  );
-}
-
-export async function getMarketplaceCartRequest() {
-  return apiRequest<MarketplaceCart>('/marketplace/cart');
-}
-
-export async function upsertMarketplaceCartItemRequest(body: {
-  listingId: string;
-  quantity?: number;
-}) {
-  return apiRequest<MarketplaceCart>('/marketplace/cart', {
-    method: 'POST',
-    body: JSON.stringify(body),
-  });
-}
-
-export async function removeMarketplaceCartItemRequest(listingId: string) {
-  return apiRequest<MarketplaceCart>(`/marketplace/cart/${listingId}`, {
-    method: 'DELETE',
-  });
-}
-
-export async function createMarketplaceOrderRequest() {
-  return apiRequest<{
-    id: string;
-    status: string;
-    totalCents: number;
-    currency: string;
-    payment?: Record<string, unknown>;
-  }>('/marketplace/orders', {method: 'POST', body: JSON.stringify({})});
-}
-
-export async function listMarketplaceOrdersRequest() {
-  return apiRequest<{items: MarketplaceOrder[]}>('/marketplace/orders');
-}
-
-export async function getMarketplaceOrderRequest(id: string) {
-  return apiRequest<MarketplaceOrder & {snapshot?: unknown}>(
-    `/marketplace/orders/${id}`,
   );
 }
 

@@ -32,7 +32,9 @@ export function isCompletedAdventure(trip: Trip): boolean {
  * Uses date + time when present; date-only trips use end-of-day so they
  * remain discoverable until that calendar day is over.
  */
-export function tripStartsAt(trip: Pick<Trip, 'date' | 'time'>): Date | null {
+export function tripStartsAt(
+  trip: Pick<Trip, 'date'> & {time?: string | null},
+): Date | null {
   const [y, m, d] = String(trip.date || '')
     .slice(0, 10)
     .split('-')
@@ -52,7 +54,7 @@ export function tripStartsAt(trip: Pick<Trip, 'date' | 'time'>): Date | null {
 
 /** True once the trip start time (or end of day if no time) has passed. */
 export function isTripStartPassed(
-  trip: Pick<Trip, 'date' | 'time'>,
+  trip: Pick<Trip, 'date'> & {time?: string | null},
   now?: Date,
 ): boolean {
   const startsAt = tripStartsAt(trip);
@@ -74,14 +76,34 @@ export function isUpcomingDiscoverable(trip: Trip, now?: Date): boolean {
 }
 
 export function spotsRemaining(trip: Trip): number {
-  return Math.max(0, (trip.maxParticipants || 0) - (trip.registeredCount || 0));
+  return Math.max(0, (trip.maxParticipants || 0) - occupiedSeats(trip));
+}
+
+export function occupiedSeats(trip: Trip): number {
+  if (trip.occupiedCount != null) return trip.occupiedCount;
+  return (trip.registeredCount || 0) + (trip.pendingCount || 0);
 }
 
 export function isTripFull(trip: Trip): boolean {
   if (trip.status === 'full') return true;
   const max = trip.maxParticipants || 0;
   if (max <= 0) return false;
-  return (trip.registeredCount || 0) >= max;
+  return occupiedSeats(trip) >= max;
+}
+
+export function isTripOngoing(trip: Trip, now?: Date): boolean {
+  if (isCompletedAdventure(trip) || isTripCancelled(trip)) return false;
+  const pub = tripPublishStatus(trip);
+  if (pub && pub !== 'published') return false;
+  return isTripStartPassed(trip, now instanceof Date ? now : undefined);
+}
+
+export function canCancelRegistration(trip: Trip, now?: Date): boolean {
+  if (isCompletedAdventure(trip) || isTripCancelled(trip) || isTripOngoing(trip, now)) {
+    return false;
+  }
+  const registration = trip.myRegistration?.status || trip.status;
+  return registration === 'registered' || registration === 'pending' || registration === 'waitlist';
 }
 
 export function formatCapacity(trip: Trip): string {
@@ -107,6 +129,10 @@ export function discoveryStatus(trip: Trip): DiscoveryStatus {
 
   const pub = tripPublishStatus(trip);
   if (pub && pub !== 'published' && pub !== '') {
+    return 'registration_closed';
+  }
+
+  if (trip.registrationClosed || trip.registrationOpen === false) {
     return 'registration_closed';
   }
 
@@ -158,6 +184,7 @@ export function canJoinTrip(trip: Trip, now?: Date): boolean {
     return false;
   }
   if (isTripFull(trip)) return false;
+  if (trip.registrationOpen === false || trip.registrationClosed) return false;
   const pub = tripPublishStatus(trip);
   if (pub && pub !== 'published' && pub !== '') return false;
   return true;
@@ -196,15 +223,30 @@ export function myTripStatusLabel(item: MemberTripHistoryItem): string {
   }
 }
 
-export function isMyTripUpcoming(item: MemberTripHistoryItem): boolean {
+export function isMyTripUpcoming(item: MemberTripHistoryItem, now?: Date): boolean {
+  if (item.status === 'completed' || item.status === 'cancelled') return false;
+  if (isTripStartPassed(item, now instanceof Date ? now : undefined)) return false;
   return (
     item.attendanceStatus === 'upcoming' ||
-    (item.attendanceStatus === 'registered' &&
-      item.status !== 'completed' &&
-      item.status !== 'cancelled') ||
     item.attendanceStatus === 'waitlist' ||
-    (item.registrationStatus === 'pending' && item.status === 'published')
+    item.registrationStatus === 'pending' ||
+    item.registrationStatus === 'registered' ||
+    item.registrationStatus === 'waitlist'
   );
+}
+
+export function isMyTripOngoing(item: MemberTripHistoryItem, now?: Date): boolean {
+  if (item.status !== 'published') return false;
+  if (!isTripStartPassed(item, now instanceof Date ? now : undefined)) return false;
+  return (
+    item.registrationStatus === 'registered' ||
+    item.registrationStatus === 'pending' ||
+    item.registrationStatus === 'waitlist'
+  );
+}
+
+export function isMyTripCancelled(item: MemberTripHistoryItem): boolean {
+  return item.status === 'cancelled' || item.registrationStatus === 'cancelled';
 }
 
 /** Present statuses only — absent/excused must never count as a completed adventure. */
@@ -219,7 +261,12 @@ export function isMyTripCompletedAdventure(item: MemberTripHistoryItem): boolean
 }
 
 export function isMyTripOtherHistory(item: MemberTripHistoryItem): boolean {
-  return !isMyTripUpcoming(item) && !isMyTripCompletedAdventure(item);
+  return (
+    !isMyTripUpcoming(item) &&
+    !isMyTripOngoing(item) &&
+    !isMyTripCompletedAdventure(item) &&
+    !isMyTripCancelled(item)
+  );
 }
 
 export function formatTripDate(date: string, time?: string | null) {

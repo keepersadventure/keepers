@@ -59,6 +59,7 @@ import {
 import {openTripInCalendar} from '../../utils/calendar';
 import {openInMaps} from '../../utils/mapsLinks';
 import {
+  canCancelRegistration,
   canJoinTrip,
   discoveryStatus,
   discoveryStatusLabel,
@@ -68,6 +69,7 @@ import {
   isCompletedAdventure,
   isTripCancelled,
   isTripFull,
+  isTripOngoing,
 } from '../../utils/tripPresentation';
 
 type TripWeather = Awaited<ReturnType<typeof fetchTripWeather>>;
@@ -318,6 +320,8 @@ export function TripDetailsScreen({navigation, route}: Props) {
   const isFull = isTripFull(trip);
   const isPast = isCompletedAdventure(trip);
   const isCancelled = isTripCancelled(trip);
+  const isOngoing = isTripOngoing(trip);
+  const cancelAllowed = isRegistered && canCancelRegistration(trip);
   const joinAllowed =
     canJoinTrip(trip) && eligibility.eligible && !isRegistered;
   const statusLabel = discoveryStatusLabel(discoveryStatus(trip));
@@ -427,17 +431,21 @@ export function TripDetailsScreen({navigation, route}: Props) {
   const ctaLabel = (() => {
     if (isPast) return 'Adventure Completed';
     if (isCancelled) return 'Adventure Cancelled';
+    if (isOngoing) return 'Trip in progress';
     if (trip.status === 'waitlist') return 'On Waiting List';
     if (trip.status === 'registered') return 'Confirmed';
     if (trip.status === 'pending') return 'Pending Approval';
     if (!eligibility.eligible) return 'Not Eligible';
+    if (trip.registrationClosed || trip.registrationOpen === false) {
+      return 'Registration Closed';
+    }
     if (isFull) return 'Fully Booked';
     return 'Join Adventure';
   })();
 
   return (
     <Screen padded={false} edges={[]}>
-      <StatusBar barStyle="light-content" />
+      <StatusBar barStyle={theme.dark ? 'light-content' : 'dark-content'} />
       <View style={[styles.root, {backgroundColor: theme.bg}]}>
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -459,7 +467,7 @@ export function TripDetailsScreen({navigation, route}: Props) {
             <View
               style={[
                 styles.heroChrome,
-                {paddingTop: insets.top + spacing.sm},
+                {paddingTop: spacing.sm},
               ]}>
               <Pressable
                 accessibilityRole="button"
@@ -770,6 +778,29 @@ export function TripDetailsScreen({navigation, route}: Props) {
               </View>
             ) : null}
 
+            {isPast || isCancelled ? (
+              <View style={[surfaces.glass, styles.reviewsBlock]}>
+                <Text style={[styles.sectionEyebrow, {color: theme.textMuted}]}>
+                  Your record
+                </Text>
+                <Text style={[styles.reviewMeta, {color: theme.text}]}>
+                  Registration:{' '}
+                  {trip.myRegistration?.status
+                    ? trip.myRegistration.status
+                    : 'Not registered'}
+                </Text>
+                <Text style={[styles.reviewMeta, {color: theme.text}]}>
+                  Attendance:{' '}
+                  {trip.myAttendance?.attendanceStatusLabel ||
+                    (trip.myAttendance?.attended === true
+                      ? 'Attended'
+                      : trip.myAttendance?.attended === false
+                        ? 'Not attended'
+                        : 'Not marked')}
+                </Text>
+              </View>
+            ) : null}
+
             {isPast ? (
               <View style={[surfaces.glass, styles.reviewsBlock]}>
                 <Text style={[styles.sectionEyebrow, {color: theme.textMuted}]}>
@@ -885,15 +916,17 @@ export function TripDetailsScreen({navigation, route}: Props) {
           {isRegistered && !isPast && !isCancelled ? (
             <>
               <Button label={ctaLabel} onPress={() => undefined} disabled />
-              <Button
-                label="Cancel Registration"
-                onPress={() => setCancelOpen(true)}
-                variant="danger"
-                style={{marginTop: spacing.sm}}
-              />
+              {cancelAllowed ? (
+                <Button
+                  label="Cancel Registration"
+                  onPress={() => setCancelOpen(true)}
+                  variant="danger"
+                  style={{marginTop: spacing.sm}}
+                />
+              ) : null}
             </>
           ) : isPast || isCancelled ? (
-            reviewInvite?.canReviewTrip ? (
+            isPast && reviewInvite?.canReviewTrip ? (
               <Button
                 label={
                   reviewInvite.myTripReview

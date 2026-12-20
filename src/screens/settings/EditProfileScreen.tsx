@@ -1,6 +1,15 @@
-import React, {useMemo, useState} from 'react';
-import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
+import React, {useEffect, useMemo, useState} from 'react';
+import {
+  Keyboard,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {showAlert, showToast} from '../../alerts';
 import {
   Avatar,
@@ -16,6 +25,7 @@ import {
 import {useApp} from '../../context/AppContext';
 import {RootStackParamList} from '../../navigation/types';
 import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
+import {useAppTabBarOffset} from '../../navigation/AppChromeContext';
 import {
   colors,
   radii,
@@ -52,9 +62,14 @@ const NATIONALITY_OPTIONS = [
   'Other',
 ];
 
+const FLOAT_BAR_CONTENT_INSET = 132;
+
 export function EditProfileScreen({navigation}: Props) {
   const theme = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const tabBarOffset = useAppTabBarOffset();
   const {user, updateProfile} = useApp();
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [form, setForm] = useState({
     firstName: user.firstName,
     lastName: user.lastName,
@@ -91,6 +106,23 @@ export function EditProfileScreen({navigation}: Props) {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [uploadingVehicle, setUploadingVehicle] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent =
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, event => {
+      setKeyboardHeight(event.endCoordinates?.height || 0);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   const set = (key: keyof typeof form, value: string) =>
     setForm(prev => ({...prev, [key]: value}));
@@ -241,9 +273,19 @@ export function EditProfileScreen({navigation}: Props) {
     }
   };
 
+  const floatBarBottom =
+    keyboardHeight > 0 ? keyboardHeight : tabBarOffset;
+  const scrollBottomInset =
+    FLOAT_BAR_CONTENT_INSET +
+    Math.max(insets.bottom, spacing.sm) +
+    (keyboardHeight > 0 ? spacing.md : 0);
+
   return (
-    <Screen scroll>
-      <BackHeader />
+    <View style={styles.flex}>
+      <Screen
+        scroll
+        contentStyle={{paddingBottom: scrollBottomInset}}>
+        <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Profile</Text>
       <Text style={[styles.title, {color: theme.text}]}>Edit profile</Text>
 
@@ -513,16 +555,6 @@ export function EditProfileScreen({navigation}: Props) {
         />
       </View>
 
-      <View style={styles.actions}>
-        <Button label="Save changes" onPress={onSave} loading={saving} />
-        <Button
-          label="Cancel"
-          onPress={() => goBackSafely(navigation, parentsFor('EditProfile'))}
-          variant="ghost"
-          style={{marginTop: spacing.sm}}
-        />
-      </View>
-
       <ImagePickerSheet
         visible={avatarOpen}
         title="Profile photo"
@@ -543,10 +575,42 @@ export function EditProfileScreen({navigation}: Props) {
         progress={uploadProgress}
       />
     </Screen>
+    <View
+      pointerEvents="box-none"
+      style={[
+        styles.floatBar,
+        {
+          bottom: floatBarBottom,
+          paddingBottom:
+            keyboardHeight > 0 || tabBarOffset > 0
+              ? spacing.sm
+              : Math.max(insets.bottom, spacing.sm),
+          backgroundColor: theme.dark
+            ? 'rgba(18,18,18,0.94)'
+            : 'rgba(247,244,238,0.96)',
+          borderTopColor: theme.border,
+        },
+      ]}>
+      <Button
+        label="Save changes"
+        onPress={onSave}
+        loading={saving}
+        disabled={isBusy}
+      />
+      <Button
+        label="Cancel"
+        onPress={() => goBackSafely(navigation, parentsFor('EditProfile'))}
+        variant="ghost"
+        disabled={isBusy}
+        style={styles.floatCancel}
+      />
+    </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: {flex: 1},
   kicker: {...typography.label},
   title: {
     ...typography.hero,
@@ -620,8 +684,15 @@ const styles = StyleSheet.create({
     height: 160,
     marginBottom: spacing.xs,
   },
-  actions: {
-    marginTop: spacing.md,
-    marginBottom: spacing.xxl,
+  floatBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  floatCancel: {
+    marginTop: spacing.xs,
   },
 });

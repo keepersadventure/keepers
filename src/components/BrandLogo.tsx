@@ -11,7 +11,7 @@ import {
 import {useThemeColors} from '../theme';
 
 interface BrandLogoProps {
-  /** complete = emblem+wordmark; emblem = icon; wordmark = KEEPERS type */
+  /** complete/wordmark = archive lockup; emblem = archive app icon */
   variant?: BrandVariant;
   size?: 'sm' | 'md' | 'lg';
   /** @deprecated Official marks include wordmark; kept for call-site compat. */

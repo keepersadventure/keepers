@@ -1,4 +1,4 @@
-import React, {useEffect, useRef} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {Linking, View} from 'react-native';
 import {
   DefaultTheme,
@@ -6,10 +6,15 @@ import {
   NavigationContainerRef,
 } from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
-import {LoadingState, Screen} from '../components';
+import {AppTabBar, LoadingState, Screen} from '../components';
 import {linkingConfig, parseRecoveryParams} from '../config/linking';
 import {useApp} from '../context/AppContext';
-import {setPushNavigationRef} from '../notifications/navigationFromPush';
+import {
+  consumePendingDeepLink,
+  navigateFromDeepLink,
+  setPushNavigationRef,
+  stashPendingDeepLink,
+} from '../notifications/navigationFromPush';
 import {AboutScreen} from '../screens/about/AboutScreen';
 import {
   ClubBrochureScreen,
@@ -31,13 +36,11 @@ import {MarshallUpgradesScreen} from '../screens/marshall/MarshallUpgradesScreen
 import {RateMemberScreen} from '../screens/marshall/RateMemberScreen';
 import {NotificationsScreen} from '../screens/notifications/NotificationsScreen';
 import {ChangePasswordScreen} from '../screens/settings/ChangePasswordScreen';
-import {DisplayModeScreen} from '../screens/settings/DisplayModeScreen';
 import {GarageScreen} from '../screens/garage/GarageScreen';
 import {GarageVehicleFormScreen} from '../screens/garage/GarageVehicleFormScreen';
 import {SponsorsScreen} from '../screens/sponsors/SponsorsScreen';
 import {EditProfileScreen} from '../screens/settings/EditProfileScreen';
-import {HomepagePreferencesScreen} from '../screens/settings/HomepagePreferencesScreen';
-import {NotificationPreferencesScreen} from '../screens/settings/NotificationPreferencesScreen';
+import {MembershipDetailsScreen} from '../screens/settings/MembershipDetailsScreen';
 import {MemberProfileScreen} from '../screens/settings/MemberProfileScreen';
 import {MembersDirectoryScreen} from '../screens/settings/MembersDirectoryScreen';
 import {AcademyHubScreen} from '../screens/academy/AcademyHubScreen';
@@ -63,8 +66,6 @@ import {MarketplaceHomeScreen} from '../screens/marketplace/MarketplaceHomeScree
 import {MarketplaceSellerListingsScreen} from '../screens/marketplace/MarketplaceSellerListingsScreen';
 import {MarketplaceListingEditorScreen} from '../screens/marketplace/MarketplaceListingEditorScreen';
 import {MarketplaceListingDetailScreen} from '../screens/marketplace/MarketplaceListingDetailScreen';
-import {MarketplaceCartScreen} from '../screens/marketplace/MarketplaceCartScreen';
-import {MarketplaceOrdersScreen} from '../screens/marketplace/MarketplaceOrdersScreen';
 import {AcademyAssessmentScreen} from '../screens/academy/AcademyAssessmentScreen';
 import {AcademyCertificatesScreen} from '../screens/academy/AcademyCertificatesScreen';
 import {MyAdventureHistoryScreen} from '../screens/progress/MyAdventureHistoryScreen';
@@ -75,6 +76,8 @@ import {RegistrationConfirmScreen} from '../screens/trips/RegistrationConfirmScr
 import {TripDetailsScreen} from '../screens/trips/TripDetailsScreen';
 import {TripsScreen} from '../screens/trips/TripsScreen';
 import {useThemeColors} from '../theme';
+import {AppChromeHeader} from './AppChromeHeader';
+import {AppChromeProvider} from './AppChromeContext';
 import {AppDrawer} from './AppDrawer';
 import {AuthNavigator} from './AuthNavigator';
 import {CreateActionSheet} from './CreateActionSheet';
@@ -90,12 +93,15 @@ function AppStack() {
 
   return (
     <DrawerProvider>
-      <View style={{flex: 1}}>
-        <Stack.Navigator
-          screenOptions={{
-            ...rootStackScreenOptions,
-            contentStyle: {backgroundColor: theme.bg},
-          }}>
+      <AppChromeProvider>
+        <View style={{flex: 1}}>
+          <AppChromeHeader />
+          <View style={{flex: 1}}>
+            <Stack.Navigator
+              screenOptions={{
+                ...rootStackScreenOptions,
+                contentStyle: {backgroundColor: theme.bg},
+              }}>
           <Stack.Screen name="Main" component={MainTabNavigator} />
           <Stack.Screen name="Trips" component={TripsScreen} />
           <Stack.Screen name="Gallery" component={GalleryScreen} />
@@ -105,15 +111,11 @@ function AppStack() {
         component={RegistrationConfirmScreen}
       />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
-      <Stack.Screen
-        name="NotificationPreferences"
-        component={NotificationPreferencesScreen}
-      />
-      <Stack.Screen
-        name="HomepagePreferences"
-        component={HomepagePreferencesScreen}
-      />
       <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+      <Stack.Screen
+        name="MembershipDetails"
+        component={MembershipDetailsScreen}
+      />
       <Stack.Screen name="Garage" component={GarageScreen} />
       <Stack.Screen
         name="GarageVehicleForm"
@@ -133,7 +135,6 @@ function AppStack() {
       <Stack.Screen name="MembersDirectory" component={MembersDirectoryScreen} />
       <Stack.Screen name="MemberProfile" component={MemberProfileScreen} />
       <Stack.Screen name="About" component={AboutScreen} />
-      <Stack.Screen name="DisplayMode" component={DisplayModeScreen} />
       <Stack.Screen name="ClubProtocols" component={ClubProtocolsScreen} />
       <Stack.Screen name="SafetyBriefing" component={SafetyBriefingScreen} />
       <Stack.Screen name="ClubBrochure" component={ClubBrochureScreen} />
@@ -203,8 +204,6 @@ function AppStack() {
         name="MarketplaceListingDetail"
         component={MarketplaceListingDetailScreen}
       />
-      <Stack.Screen name="MarketplaceCart" component={MarketplaceCartScreen} />
-      <Stack.Screen name="MarketplaceOrders" component={MarketplaceOrdersScreen} />
       <Stack.Screen
         name="MarketplaceSellerListings"
         component={MarketplaceSellerListingsScreen}
@@ -225,10 +224,13 @@ function AppStack() {
             name="ReviewAdventure"
             component={ReviewAdventureScreen}
           />
-        </Stack.Navigator>
-        <AppDrawer />
-        <CreateActionSheet />
-      </View>
+            </Stack.Navigator>
+          </View>
+          <AppTabBar />
+          <AppDrawer />
+          <CreateActionSheet />
+        </View>
+      </AppChromeProvider>
     </DrawerProvider>
   );
 }
@@ -244,6 +246,10 @@ export function RootNavigator() {
   } = useApp();
   const theme = useThemeColors();
   const navRef = useRef<NavigationContainerRef<RootStackParamList>>(null);
+  const authModeRef = useRef(authMode);
+  const [splashHeld, setSplashHeld] = useState(true);
+
+  authModeRef.current = authMode;
 
   useEffect(() => {
     setPushNavigationRef(navRef as any);
@@ -268,6 +274,12 @@ export function RootNavigator() {
       if (accessToken && isRecovery) {
         setRecoveryAccessToken(accessToken);
       }
+
+      const tripMatch = url.match(/trips\/([0-9a-fA-F-]{36})/);
+      if (tripMatch?.[1] && authModeRef.current !== 'app') {
+        stashPendingDeepLink(`keepers://trips/${tripMatch[1]}`);
+      }
+
       void errorDescription;
     };
 
@@ -278,8 +290,19 @@ export function RootNavigator() {
     return () => sub.remove();
   }, [setRecoveryAccessToken, setOffline]);
 
-  if (!bootstrapped && authMode === 'splash') {
-    return <SplashScreen />;
+  useEffect(() => {
+    if (authMode !== 'app' || splashHeld || !bootstrapped) return;
+    const pending = consumePendingDeepLink();
+    if (pending) navigateFromDeepLink(pending);
+  }, [authMode, splashHeld, bootstrapped]);
+
+  if (splashHeld) {
+    return (
+      <SplashScreen
+        canDismiss={bootstrapped}
+        onFinished={() => setSplashHeld(false)}
+      />
+    );
   }
 
   if (!bootstrapped) {
@@ -308,7 +331,12 @@ export function RootNavigator() {
       <NavigationContainer
         ref={navRef}
         theme={navTheme}
-        linking={linkingConfig}>
+        linking={linkingConfig}
+        onReady={() => {
+          if (authMode !== 'app') return;
+          const pending = consumePendingDeepLink();
+          if (pending) navigateFromDeepLink(pending);
+        }}>
         {authMode === 'app' ? (
           <AppStack />
         ) : (

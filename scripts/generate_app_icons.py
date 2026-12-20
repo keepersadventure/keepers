@@ -17,6 +17,11 @@ TRANSPARENT = (0, 0, 0, 0)
 MASTER_PATH = ROOT / "assets" / "brand" / "app-icon.png"
 AT = chr(64)  # avoid tooling mangling "@2x" literals in some environments
 
+# Adaptive icons crop an 18dp gutter. The inner 66dp circle is the safe zone.
+ADAPTIVE_SAFE_RATIO = 66 / 108
+SAFE_MARGIN = 0.96
+BG_LUMA_MAX = 28
+
 
 def icon_file(base: str, scale: str) -> str:
     return f"Icon-App-{base}{AT}{scale}.png"
@@ -33,20 +38,48 @@ def resize_master(size: int) -> Image.Image:
     return master.resize((size, size), Image.Resampling.LANCZOS)
 
 
+def extract_logo(master: Image.Image) -> Image.Image:
+    rgba = master.convert("RGBA")
+    src = rgba.load()
+    width, height = rgba.size
+    logo = Image.new("RGBA", (width, height), TRANSPARENT)
+    dst = logo.load()
+    for y in range(height):
+        for x in range(width):
+            red, green, blue, _alpha = src[x, y]
+            luma = (red + green + blue) / 3
+            if luma <= BG_LUMA_MAX:
+                continue
+            alpha = min(255, int((luma - 17) * 255 / (255 - 17)))
+            dst[x, y] = (red, green, blue, alpha)
+    bbox = logo.getbbox()
+    if bbox is None:
+        raise RuntimeError("Could not extract logo artwork from app-icon.png")
+    return logo.crop(bbox)
+
+
+def fit_logo(logo: Image.Image, canvas: int, transparent: bool) -> Image.Image:
+    diagonal = (logo.size[0] ** 2 + logo.size[1] ** 2) ** 0.5
+    max_diagonal = canvas * ADAPTIVE_SAFE_RATIO * SAFE_MARGIN
+    scale = max_diagonal / diagonal
+    new_size = (
+        max(1, round(logo.size[0] * scale)),
+        max(1, round(logo.size[1] * scale)),
+    )
+    resized = logo.resize(new_size, Image.Resampling.LANCZOS)
+    background = TRANSPARENT if transparent else BLACK
+    out = Image.new("RGBA", (canvas, canvas), background)
+    left = (canvas - new_size[0]) // 2
+    top = (canvas - new_size[1]) // 2
+    out.paste(resized, (left, top), resized)
+    return out
+
+
 def make_round_mask(size: int) -> Image.Image:
     mask = Image.new("L", (size, size), 0)
     draw = ImageDraw.Draw(mask)
     draw.ellipse((0, 0, size - 1, size - 1), fill=255)
     return mask
-
-
-def composite_launcher(size: int, round_mask: bool = False) -> Image.Image:
-    out = resize_master(size)
-    if round_mask:
-        rounded = Image.new("RGBA", (size, size), TRANSPARENT)
-        rounded.paste(out, (0, 0), make_round_mask(size))
-        return rounded
-    return out
 
 
 def to_rgb(img: Image.Image, size: int | None = None) -> Image.Image:
@@ -59,7 +92,7 @@ def to_rgb(img: Image.Image, size: int | None = None) -> Image.Image:
 
 def save_png(img: Image.Image, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    if path.name.startswith("ic_launcher") and "foreground" not in path.name and "monochrome" not in path.name:
+    if path.name == "ic_launcher.png":
         to_rgb(img).save(path, format="PNG", optimize=True)
     else:
         img.save(path, format="PNG", optimize=True)
@@ -68,6 +101,7 @@ def save_png(img: Image.Image, path: Path) -> None:
 
 def generate_android() -> None:
     res = ROOT / "android" / "app" / "src" / "main" / "res"
+    logo = extract_logo(load_master())
     densities = {
         "mipmap-mdpi": 48,
         "mipmap-hdpi": 72,
@@ -77,8 +111,11 @@ def generate_android() -> None:
     }
 
     for folder, size in densities.items():
-        save_png(composite_launcher(size, round_mask=False), res / folder / "ic_launcher.png")
-        save_png(composite_launcher(size, round_mask=True), res / folder / "ic_launcher_round.png")
+        square = fit_logo(logo, size, transparent=False)
+        save_png(square, res / folder / "ic_launcher.png")
+        rounded = square.copy()
+        rounded.putalpha(make_round_mask(size))
+        save_png(rounded, res / folder / "ic_launcher_round.png")
 
     adaptive_sizes = {
         "mipmap-mdpi": 108,
@@ -88,10 +125,9 @@ def generate_android() -> None:
         "mipmap-xxxhdpi": 432,
     }
     for folder, size in adaptive_sizes.items():
-        # Keep full-bleed master; adaptive XML uses solid background color.
-        fg = resize_master(size)
-        save_png(fg, res / folder / "ic_launcher_foreground.png")
-        save_png(fg, res / folder / "ic_launcher_monochrome.png")
+        foreground = fit_logo(logo, size, transparent=True)
+        save_png(foreground, res / folder / "ic_launcher_foreground.png")
+        save_png(foreground, res / folder / "ic_launcher_monochrome.png")
 
     values = res / "values"
     values.mkdir(parents=True, exist_ok=True)
@@ -181,13 +217,13 @@ def generate_ios() -> None:
 
 
 def generate_foreground_master() -> None:
-    """Refresh transparent/adaptive foreground from the locked app-icon master."""
+    """Refresh the adaptive foreground so the full wordmark sits in the safe zone."""
     brand = ROOT / "assets" / "brand"
     brand.mkdir(parents=True, exist_ok=True)
-    fg = resize_master(1024)
+    fg = fit_logo(extract_logo(load_master()), 1024, transparent=True)
     fg_path = brand / "app-icon-foreground.png"
     fg.save(fg_path, format="PNG", optimize=True)
-    print(f"wrote {fg_path.relative_to(ROOT)} (from existing app-icon.png)")
+    print(f"wrote {fg_path.relative_to(ROOT)} (safe-zone launcher mark)")
 
 
 def main() -> None:

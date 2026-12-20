@@ -316,8 +316,9 @@ export function MarketplaceListingEditorScreen({navigation, route}: Props) {
       </View>
       <View style={styles.body}>
         <Text style={[styles.hint, {color: theme.textMuted}]}>
-          Listings stay draft until you submit for Admin moderation. Photos and
-          accurate details help buyers trust your offer.
+          Listings stay draft until you submit for Admin moderation. Buyers will
+          contact you directly to arrange price, pickup and payment. Keepers
+          does not process Marketplace payments.
         </Text>
         {isEdit ? (
           <Text style={[styles.status, {color: colors.orange}]}>

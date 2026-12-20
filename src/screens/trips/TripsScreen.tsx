@@ -11,7 +11,6 @@ import {useNavigation, useRoute} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {
   AdventureCalendar,
-  AppHeader,
   BackHeader,
   CapacityRing,
   CategoryBadges,
@@ -55,7 +54,9 @@ import {
   formatSpotsLeft,
   formatTripCardDate,
   formatTripDate,
+  isMyTripCancelled,
   isMyTripCompletedAdventure,
+  isMyTripOngoing,
   isMyTripOtherHistory,
   isMyTripUpcoming,
   isUpcomingDiscoverable,
@@ -368,11 +369,19 @@ export function TripsScreen() {
   }, [historyItems, q]);
 
   const myUpcoming = useMemo(
-    () => filteredHistory.filter(isMyTripUpcoming),
+    () => filteredHistory.filter(item => isMyTripUpcoming(item)),
+    [filteredHistory],
+  );
+  const myOngoing = useMemo(
+    () => filteredHistory.filter(item => isMyTripOngoing(item)),
     [filteredHistory],
   );
   const myCompleted = useMemo(
     () => filteredHistory.filter(isMyTripCompletedAdventure),
+    [filteredHistory],
+  );
+  const myCancelled = useMemo(
+    () => filteredHistory.filter(isMyTripCancelled),
     [filteredHistory],
   );
   const myOther = useMemo(
@@ -415,7 +424,7 @@ export function TripsScreen() {
   };
 
   const openHistoryItem = (item: MemberTripHistoryItem) => {
-    if (isMyTripUpcoming(item)) {
+    if (isMyTripUpcoming(item) || isMyTripOngoing(item) || isMyTripCancelled(item)) {
       navigation.navigate('TripDetails', {tripId: item.tripId});
       return;
     }
@@ -539,11 +548,26 @@ export function TripsScreen() {
         {myUpcoming.length > 0 ? (
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, {color: theme.text}]}>
-              Upcoming joined
+              Upcoming
             </Text>
             {myUpcoming.map(item => (
               <HistoryCard
                 key={`up-${item.tripId}`}
+                item={item}
+                onPress={() => openHistoryItem(item)}
+              />
+            ))}
+          </View>
+        ) : null}
+
+        {myOngoing.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, {color: theme.text}]}>
+              Ongoing
+            </Text>
+            {myOngoing.map(item => (
+              <HistoryCard
+                key={`on-${item.tripId}`}
                 item={item}
                 onPress={() => openHistoryItem(item)}
               />
@@ -569,10 +593,25 @@ export function TripsScreen() {
           </View>
         ) : null}
 
+        {myCancelled.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, {color: theme.text}]}>
+              Cancelled
+            </Text>
+            {myCancelled.map(item => (
+              <HistoryCard
+                key={`cx-${item.tripId}`}
+                item={item}
+                onPress={() => openHistoryItem(item)}
+              />
+            ))}
+          </View>
+        ) : null}
+
         {myOther.length > 0 ? (
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, {color: theme.text}]}>
-              Cancelled & other
+              Other history
             </Text>
             <Text style={[styles.sectionHint, {color: theme.textMuted}]}>
               Cancelled, absent, and other registration history.
@@ -615,7 +654,7 @@ export function TripsScreen() {
       edges={['top']}
       onRefresh={onRefresh}
       scrollHandleRef={scrollHandleRef}>
-      {isTab ? <AppHeader /> : <BackHeader />}
+      {isTab ? null : <BackHeader />}
       <View style={[styles.content, {paddingBottom: tabClearance}]}>
         <Text style={[styles.pageTitle, {color: theme.text}]}>
           {isTab ? 'Explore' : 'Adventures'}

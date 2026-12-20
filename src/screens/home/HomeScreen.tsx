@@ -14,7 +14,6 @@ import {RouteProp} from '@react-navigation/native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {
   AdventureCarousel,
-  AppHeader,
   CategoryBadges,
   EmptyState,
   ErrorState,
@@ -296,8 +295,6 @@ export function HomeScreen() {
 
   return (
     <Screen scroll padded={false} edges={['top']}>
-      <AppHeader />
-
       <View style={styles.introPad}>
         <Text style={[styles.welcome, {color: theme.textMuted}]}>
           {welcomeLine || 'Welcome'}

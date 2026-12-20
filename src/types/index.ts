@@ -176,6 +176,7 @@ export interface Trip {
   mediaItems?: TripMediaItem[];
   maxParticipants: number;
   registeredCount: number;
+  occupiedCount?: number;
   pendingCount?: number;
   vehicleRequirements: string;
   instructions: string;
@@ -196,6 +197,15 @@ export interface Trip {
   status: TripStatus;
   /** Backend trip lifecycle: draft | published | cancelled | completed */
   publishStatus?: string;
+  lifecyclePhase?: string;
+  registrationOpen?: boolean;
+  registrationClosed?: boolean;
+  myAttendance?: {
+    attended?: boolean | null;
+    attendanceStatus?: string | null;
+    attendanceStatusLabel?: string | null;
+    markedAt?: string | null;
+  } | null;
   myRegistration?: {
     id?: string;
     status?: string;

@@ -14,7 +14,7 @@ import {
 import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {
-  AppHeader,
+  BackHeader,
   EmptyState,
   ErrorState,
   Icon,
@@ -265,9 +265,13 @@ export function MarketplaceHomeScreen() {
 
   const listHeader = (
     <View style={styles.headerBlock}>
-      <AppHeader />
       <View style={styles.pagePad}>
+        <BackHeader title="Marketplace" />
         <Text style={[styles.pageTitle, {color: theme.text}]}>Marketplace</Text>
+        <Text style={[styles.directDealNote, {color: theme.textMuted}]}>
+          Member-to-member classifieds. Contact the seller to arrange price,
+          pickup and payment. Keepers does not process Marketplace payments.
+        </Text>
         <MarketplaceSegmentBar active={segment} onChange={onSegmentChange} />
 
         <View style={styles.searchRow}>
@@ -299,16 +303,6 @@ export function MarketplaceHomeScreen() {
               {borderColor: theme.border, backgroundColor: theme.bgMuted},
             ]}>
             <Icon name="settings" size={18} color={theme.text} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cart"
-            onPress={() => navigation.navigate('MarketplaceCart')}
-            style={[
-              styles.filterBtn,
-              {borderColor: theme.border, backgroundColor: theme.bgMuted},
-            ]}>
-            <Icon name="trips" size={18} color={theme.text} />
           </Pressable>
         </View>
 
@@ -365,9 +359,6 @@ export function MarketplaceHomeScreen() {
           <Text style={[styles.sectionTitle, {color: theme.text}]}>
             Latest listings
           </Text>
-          <Pressable onPress={() => navigation.navigate('MarketplaceOrders')}>
-            <Text style={{color: colors.orange, fontWeight: '600'}}>Orders</Text>
-          </Pressable>
         </View>
       </View>
     </View>
@@ -584,6 +575,10 @@ const styles = StyleSheet.create({
     ...typography.hero,
     fontSize: 28,
     fontWeight: '700',
+  },
+  directDealNote: {
+    ...typography.caption,
+    lineHeight: 18,
   },
   searchRow: {flexDirection: 'row', gap: spacing.xs, alignItems: 'center'},
   searchBox: {

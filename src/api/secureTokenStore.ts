@@ -17,17 +17,38 @@ type TokenKind = 'access' | 'refresh';
 const usernameFor = (kind: TokenKind): string =>
   kind === 'access' ? ACCESS_USERNAME : REFRESH_USERNAME;
 
-export async function secureGetToken(kind: TokenKind): Promise<string | null> {
-  try {
-    const result = await Keychain.getGenericPassword({
-      service: `${SERVICE}.${kind}`,
-    });
-    if (!result) return null;
-    if (result.username !== usernameFor(kind)) return null;
-    return result.password || null;
-  } catch {
+const sleep = (ms: number) =>
+  new Promise<void>(resolve => {
+    setTimeout(resolve, ms);
+  });
+
+async function readKeychainToken(kind: TokenKind): Promise<string | null> {
+  const result = await Keychain.getGenericPassword({
+    service: `${SERVICE}.${kind}`,
+  });
+  if (!result) {
     return null;
   }
+  // Service is already unique per token kind. Some Android Keystore reads
+  // return an empty/mismatched username even when the password is valid.
+  return result.password || null;
+}
+
+export async function secureGetToken(kind: TokenKind): Promise<string | null> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const token = await readKeychainToken(kind);
+      if (token) {
+        return token;
+      }
+    } catch {
+      // Keystore can be briefly unavailable on cold start.
+    }
+    if (attempt < 2) {
+      await sleep(120 * (attempt + 1));
+    }
+  }
+  return null;
 }
 
 export async function secureSetToken(
@@ -43,10 +64,19 @@ export async function secureSetToken(
     }
     return;
   }
-  await Keychain.setGenericPassword(usernameFor(kind), value, {
+
+  const written = await Keychain.setGenericPassword(usernameFor(kind), value, {
     service,
-    accessible: Keychain.ACCESSIBLE.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    accessible: Keychain.ACCESSIBLE.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
   });
+  if (written === false) {
+    throw new Error('Unable to persist secure session');
+  }
+
+  const stored = await secureGetToken(kind);
+  if (stored !== value) {
+    throw new Error('Unable to persist secure session');
+  }
 }
 
 export async function secureClearTokens(): Promise<void> {

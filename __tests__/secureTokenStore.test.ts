@@ -1,7 +1,11 @@
 jest.mock('react-native-keychain', () => {
   const store = new Map<string, {username: string; password: string}>();
   return {
-    ACCESSIBLE: {WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'AccessibleWhenUnlockedThisDeviceOnly'},
+    ACCESSIBLE: {
+      WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'AccessibleWhenUnlockedThisDeviceOnly',
+      AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY:
+        'AccessibleAfterFirstUnlockThisDeviceOnly',
+    },
     setGenericPassword: jest.fn(async (username: string, password: string, opts: {service: string}) => {
       store.set(opts.service, {username, password});
       return true;
@@ -100,6 +104,15 @@ describe('secureTokenStore (P1.1)', () => {
     expect(await AsyncStorage.getItem(STORAGE_KEYS.accessToken)).toBeNull();
     expect(await AsyncStorage.getItem(STORAGE_KEYS.refreshToken)).toBeNull();
     expect(await secureGetToken('access')).toBe('secure-access');
+  });
+
+  it('restores a token even if Keychain username does not match', async () => {
+    const Keychain = require('react-native-keychain');
+    Keychain.__store.set('com.keepers.adventures.auth.access', {
+      username: '',
+      password: 'access-abc',
+    });
+    expect(await secureGetToken('access')).toBe('access-abc');
   });
 
   it('does not write tokens back to AsyncStorage on clear', async () => {
