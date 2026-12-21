@@ -11,7 +11,7 @@ export const APP_DISPLAY_NAME = 'Keepers Adventures';
 
 export const ANDROID_VERSION_NAME = '1.0.5';
 
-export const IOS_MARKETING_VERSION = '1.0';
+export const IOS_MARKETING_VERSION = '1.3';
 
 export function getAppVersion(): string {
   return Platform.OS === 'ios' ? IOS_MARKETING_VERSION : ANDROID_VERSION_NAME;

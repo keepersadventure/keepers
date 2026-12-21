@@ -190,10 +190,12 @@ def generate_ios() -> None:
 
     written: set[str] = set()
     images_json: list[dict] = []
+    # Match the Android launcher composition (same wordmark + padding).
+    logo = extract_logo(load_master())
 
     for filename, size, idiom, scale, point in specs:
         if filename not in written:
-            rgb = to_rgb(resize_master(size), size)
+            rgb = to_rgb(fit_logo(logo, size, transparent=False), size)
             out = appicon / filename
             rgb.save(out, format="PNG", optimize=True)
             written.add(filename)
