@@ -29,50 +29,14 @@ export type DrawerSectionConfig = {
 };
 
 /**
- * Left-drawer destinations mapped to existing routes (no Admin Portal).
- * Live Convoy requires a tripId — entry is via My Trips.
+ * Drawer destinations that are not already on the bottom tab bar
+ * (Home, Explore, Community, Profile). Live Convoy opens from a trip.
  */
 export const DRAWER_SECTIONS: DrawerSectionConfig[] = [
-  {
-    id: 'main',
-    title: 'Main',
-    items: [
-      {
-        id: 'home',
-        label: 'Home',
-        icon: 'home',
-        target: {kind: 'tab', tab: 'Home'},
-      },
-      {
-        id: 'explore',
-        label: 'Explore',
-        icon: 'search',
-        target: {kind: 'tab', tab: 'Explore'},
-      },
-      {
-        id: 'explorer-map',
-        label: 'Explorer Map',
-        icon: 'map-pin',
-        target: {kind: 'stack', screen: 'ExplorerMap'},
-      },
-      {
-        id: 'notifications',
-        label: 'Notifications',
-        icon: 'bell',
-        target: {kind: 'stack', screen: 'Notifications'},
-      },
-    ],
-  },
   {
     id: 'adventures',
     title: 'Adventures',
     items: [
-      {
-        id: 'adventure-registration',
-        label: 'Adventure Registration',
-        icon: 'calendar',
-        target: {kind: 'tab', tab: 'Explore', params: {tab: 'upcoming'}},
-      },
       {
         id: 'my-trips',
         label: 'My Trips',
@@ -86,11 +50,10 @@ export const DRAWER_SECTIONS: DrawerSectionConfig[] = [
         target: {kind: 'stack', screen: 'Garage'},
       },
       {
-        id: 'ranger-hub',
-        label: 'Ranger Hub',
-        icon: 'star',
-        rangerOnly: true,
-        target: {kind: 'stack', screen: 'MarshallHub'},
+        id: 'explorer-map',
+        label: 'Explorer Map',
+        icon: 'map-pin',
+        target: {kind: 'stack', screen: 'ExplorerMap'},
       },
       {
         id: 'adventure-passport',
@@ -99,28 +62,17 @@ export const DRAWER_SECTIONS: DrawerSectionConfig[] = [
         target: {kind: 'stack', screen: 'AdventurePassport'},
       },
       {
+        id: 'ranger-hub',
+        label: 'Ranger Hub',
+        icon: 'star',
+        rangerOnly: true,
+        target: {kind: 'stack', screen: 'MarshallHub'},
+      },
+      {
         id: 'adventure-intelligence',
         label: 'Adventure Intelligence',
-        icon: 'map-pin',
-        target: {kind: 'stack', screen: 'AdventureIntelligenceHub'},
-      },
-      {
-        id: 'scouting',
-        label: 'Scouting',
         icon: 'eye',
-        target: {kind: 'stack', screen: 'ScoutSubmit'},
-      },
-      {
-        id: 'live-convoy',
-        label: 'Live Convoy',
-        icon: 'play',
-        target: {kind: 'tab', tab: 'Explore', params: {tab: 'mine'}},
-      },
-      {
-        id: 'radar',
-        label: 'Radar',
-        icon: 'alert',
-        target: {kind: 'stack', screen: 'AdventureRadar'},
+        target: {kind: 'stack', screen: 'AdventureIntelligenceHub'},
       },
       {
         id: 'recovery',
@@ -135,16 +87,16 @@ export const DRAWER_SECTIONS: DrawerSectionConfig[] = [
     title: 'Community',
     items: [
       {
-        id: 'community',
-        label: 'Community',
-        icon: 'users',
-        target: {kind: 'tab', tab: 'Community'},
-      },
-      {
         id: 'members',
-        label: 'Members Directory',
+        label: 'Members',
         icon: 'users',
         target: {kind: 'stack', screen: 'MembersDirectory'},
+      },
+      {
+        id: 'chat',
+        label: 'Trip Chats',
+        icon: 'mail',
+        target: {kind: 'stack', screen: 'ChatInbox'},
       },
       {
         id: 'gallery',
@@ -158,27 +110,15 @@ export const DRAWER_SECTIONS: DrawerSectionConfig[] = [
         icon: 'car',
         target: {kind: 'stack', screen: 'MarketplaceHome'},
       },
-      {
-        id: 'chat',
-        label: 'Trip Chats',
-        icon: 'mail',
-        target: {kind: 'stack', screen: 'ChatInbox'},
-      },
-      {
-        id: 'sponsors',
-        label: 'Sponsors & Partners',
-        icon: 'globe',
-        target: {kind: 'stack', screen: 'Sponsors'},
-      },
     ],
   },
   {
-    id: 'membership',
-    title: 'Membership',
+    id: 'club',
+    title: 'Club',
     items: [
       {
         id: 'academy',
-        label: 'Keepers Academy',
+        label: 'Academy',
         icon: 'book',
         target: {kind: 'stack', screen: 'AcademyHub'},
       },
@@ -194,6 +134,12 @@ export const DRAWER_SECTIONS: DrawerSectionConfig[] = [
         icon: 'badge',
         target: {kind: 'stack', screen: 'MyProgress'},
       },
+      {
+        id: 'sponsors',
+        label: 'Sponsors',
+        icon: 'globe',
+        target: {kind: 'stack', screen: 'Sponsors'},
+      },
     ],
   },
   {
@@ -201,22 +147,10 @@ export const DRAWER_SECTIONS: DrawerSectionConfig[] = [
     title: 'Account',
     items: [
       {
-        id: 'profile',
-        label: 'Profile',
-        icon: 'user',
-        target: {kind: 'tab', tab: 'Profile'},
-      },
-      {
         id: 'settings',
         label: 'Settings',
         icon: 'settings',
         target: {kind: 'tab', tab: 'Profile'},
-      },
-      {
-        id: 'edit-profile',
-        label: 'Edit Profile',
-        icon: 'edit',
-        target: {kind: 'stack', screen: 'EditProfile'},
       },
       {
         id: 'about',

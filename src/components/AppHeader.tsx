@@ -37,11 +37,13 @@ export function AppHeader({style}: AppHeaderProps) {
       </View>
 
       <View style={styles.center} pointerEvents="none">
-        <BrandLogo
-          variant="wordmark"
-          size="md"
-          tone={theme.dark ? 'dark' : 'light'}
-        />
+        {drawer?.isDrawerOpen ? null : (
+          <BrandLogo
+            variant="wordmark"
+            size="md"
+            tone={theme.dark ? 'dark' : 'light'}
+          />
+        )}
       </View>
 
       <View style={[styles.side, styles.sideRight]}>

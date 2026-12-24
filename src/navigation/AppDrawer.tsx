@@ -1,18 +1,18 @@
-import React, {useEffect, useMemo, useRef} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {
   Animated,
   BackHandler,
-  Dimensions,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {Avatar, BrandLogo, Icon} from '../components';
+import {Avatar, BrandLogo, ConfirmModal, Icon} from '../components';
 import {useApp} from '../context/AppContext';
 import {colors, spacing, typography, useThemeColors} from '../theme';
 import {
@@ -24,23 +24,24 @@ import {useAppDrawer} from './DrawerContext';
 import {navigateDrawerTarget} from './navigateDrawerTarget';
 import {RootStackParamList} from './types';
 
-const DRAWER_WIDTH = Math.min(Dimensions.get('window').width * 0.86, 340);
-
 export function AppDrawer() {
   const {isDrawerOpen, closeDrawer} = useAppDrawer();
   const insets = useSafeAreaInsets();
+  const {width: windowWidth} = useWindowDimensions();
+  const drawerWidth = Math.min(windowWidth * 0.86, 340);
   const theme = useThemeColors();
-  const {user, hasRole} = useApp();
+  const {user, hasRole, logout} = useApp();
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const translateX = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
+  const translateX = useRef(new Animated.Value(-drawerWidth)).current;
   const backdrop = useRef(new Animated.Value(0)).current;
   const showRanger = isRangerRole(hasRole);
 
   useEffect(() => {
     Animated.parallel([
       Animated.timing(translateX, {
-        toValue: isDrawerOpen ? 0 : -DRAWER_WIDTH,
+        toValue: isDrawerOpen ? 0 : -drawerWidth,
         duration: 260,
         useNativeDriver: true,
       }),
@@ -50,7 +51,7 @@ export function AppDrawer() {
         useNativeDriver: true,
       }),
     ]).start();
-  }, [backdrop, isDrawerOpen, translateX]);
+  }, [backdrop, drawerWidth, isDrawerOpen, translateX]);
 
   useEffect(() => {
     if (!isDrawerOpen) return;
@@ -81,7 +82,9 @@ export function AppDrawer() {
   const pointerEvents = isDrawerOpen ? 'auto' : 'none';
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents={pointerEvents}>
+    <View
+      style={[StyleSheet.absoluteFill, styles.overlay]}
+      pointerEvents={pointerEvents}>
       <Animated.View
         style={[
           styles.backdrop,
@@ -104,9 +107,9 @@ export function AppDrawer() {
         style={[
           styles.drawer,
           {
-            width: DRAWER_WIDTH,
+            width: drawerWidth,
             paddingTop: insets.top + spacing.sm,
-            paddingBottom: Math.max(insets.bottom, spacing.md),
+            paddingBottom: Math.max(insets.bottom, spacing.sm),
             backgroundColor: theme.dark ? colors.black : colors.charcoal,
             borderRightColor: 'rgba(255,107,0,0.28)',
             transform: [{translateX}],
@@ -181,12 +184,39 @@ export function AppDrawer() {
             </View>
           ))}
         </ScrollView>
+
+        <Pressable
+          onPress={() => setLogoutOpen(true)}
+          style={({pressed}) => [styles.logoutBtn, pressed && styles.itemPressed]}
+          accessibilityRole="button"
+          accessibilityLabel="Logout">
+          <Icon name="logout" size={18} color={colors.orange} />
+          <Text style={styles.logoutLabel}>Logout</Text>
+        </Pressable>
       </Animated.View>
+
+      <ConfirmModal
+        visible={logoutOpen}
+        title="Log out?"
+        message="You will need to sign in again to access your Keepers membership."
+        confirmLabel="Logout"
+        cancelLabel="Cancel"
+        onCancel={() => setLogoutOpen(false)}
+        onConfirm={async () => {
+          setLogoutOpen(false);
+          closeDrawer();
+          await logout();
+        }}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  overlay: {
+    zIndex: 40,
+    elevation: 24,
+  },
   backdrop: {
     ...StyleSheet.absoluteFill,
     backgroundColor: '#000',
@@ -239,7 +269,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   scroll: {flex: 1},
-  scrollContent: {paddingBottom: spacing.xl},
+  scrollContent: {flexGrow: 1},
   section: {marginBottom: spacing.sm},
   divider: {
     height: StyleSheet.hairlineWidth,
@@ -256,8 +286,8 @@ const styles = StyleSheet.create({
   item: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 46,
-    paddingVertical: spacing.sm,
+    minHeight: 42,
+    paddingVertical: spacing.xs,
     paddingHorizontal: spacing.xs,
     borderRadius: 12,
     gap: spacing.sm,
@@ -273,5 +303,22 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.ivory,
     flex: 1,
+  },
+  logoutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 46,
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,107,0,0.28)',
+    backgroundColor: 'rgba(255,107,0,0.1)',
+  },
+  logoutLabel: {
+    ...typography.body,
+    color: colors.ivory,
+    fontWeight: '600',
   },
 });

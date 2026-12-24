@@ -4,35 +4,38 @@ import {
 } from '../src/navigation/drawerDestinations';
 
 describe('drawerDestinations', () => {
-  test('covers the primary Vision destinations without Admin Portal', () => {
+  test('keeps drawer destinations off the bottom tab bar', () => {
     const labels = DRAWER_SECTIONS.flatMap(section =>
       section.items.map(item => item.label),
     );
     expect(labels).toEqual(
       expect.arrayContaining([
-        'Home',
-        'Explore',
-        'Explorer Map',
-        'Adventure Registration',
         'My Trips',
         'My Garage',
-        'Ranger Hub',
+        'Explorer Map',
         'Adventure Passport',
-        'Community',
-        'Marketplace',
-        'Keepers Academy',
-        'Rewards',
-        'Sponsors & Partners',
-        'Scouting',
-        'Live Convoy',
-        'Radar',
+        'Adventure Intelligence',
+        'Ranger Hub',
         'Recovery Assist',
-        'Notifications',
-        'Profile',
+        'Members',
+        'Trip Chats',
+        'Gallery',
+        'Marketplace',
+        'Academy',
+        'Rewards',
+        'My Progress',
+        'Sponsors',
         'Settings',
+        'About Keepers',
       ]),
     );
+    expect(labels).not.toContain('Home');
+    expect(labels).not.toContain('Explore');
+    expect(labels).not.toContain('Community');
+    expect(labels).not.toContain('Profile');
     expect(labels.join(' ')).not.toMatch(/admin portal/i);
+    expect(labels.join(' ')).not.toMatch(/live convoy/i);
+    expect(labels).not.toContain('Radar');
   });
 
   test('Ranger Hub is role-gated', () => {
@@ -48,10 +51,9 @@ describe('drawerDestinations', () => {
 
   test('groups destinations into the expected sections', () => {
     expect(DRAWER_SECTIONS.map(section => section.id)).toEqual([
-      'main',
       'adventures',
       'community',
-      'membership',
+      'club',
       'account',
     ]);
   });
