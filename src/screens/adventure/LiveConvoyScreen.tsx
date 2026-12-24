@@ -22,15 +22,27 @@ import {
 import {AdventureMap} from '../../adventure/mapProvider';
 import {requestForegroundLocationPermission} from '../../adventure/locationPermissions';
 import {useApp} from '../../context/AppContext';
+import {useCachedTrip} from '../../hooks/useCachedQueries';
 import {RootStackParamList} from '../../navigation/types';
 import {spacing, useThemeColors} from '../../theme';
+import {
+  isCompletedAdventure,
+  isTripCancelled,
+} from '../../utils/tripPresentation';
 
 type R = RouteProp<RootStackParamList, 'LiveConvoy'>;
 
 export function LiveConvoyScreen() {
   const {params} = useRoute<R>();
   const theme = useThemeColors();
-  const {hasRole} = useApp();
+  const {hasRole, getTrip} = useApp();
+  const cachedTrip = getTrip(params.tripId);
+  const tripQuery = useCachedTrip(params.tripId, cachedTrip);
+  const trip = tripQuery.data || cachedTrip;
+  const tripReady = Boolean(trip) || tripQuery.isFetched || tripQuery.isError;
+  const tripClosed = Boolean(
+    trip && (isCompletedAdventure(trip) || isTripCancelled(trip)),
+  );
   const [snap, setSnap] = useState<ConvoySnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +56,16 @@ export function LiveConvoyScreen() {
     hasRole('super_admin');
 
   const load = useCallback(async () => {
+    if (!tripReady) {
+      setLoading(true);
+      return;
+    }
+    if (tripClosed) {
+      setSnap(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -56,7 +78,7 @@ export function LiveConvoyScreen() {
     } finally {
       setLoading(false);
     }
-  }, [params.tripId]);
+  }, [params.tripId, tripClosed, tripReady]);
 
   useFocusEffect(
     useCallback(() => {
@@ -117,6 +139,7 @@ export function LiveConvoyScreen() {
   }, [sharing, snap?.session?.id]);
 
   const onStart = async () => {
+    if (tripClosed) return;
     setBusy(true);
     try {
       const data = await startLiveConvoyRequest(params.tripId);
@@ -225,8 +248,15 @@ export function LiveConvoyScreen() {
           Opt-in location sharing for authorized trip participants only. Stale
           positions are never shown as live.
         </Text>
-        {loading ? <LoadingState label="Loading convoy…" /> : null}
-        {!loading && error ? (
+        {tripClosed ? (
+          <Text style={{color: theme.text}}>
+            Live convoy is only available for upcoming and ongoing trips.
+          </Text>
+        ) : null}
+        {!tripClosed && (loading || !tripReady) ? (
+          <LoadingState label="Loading convoy…" />
+        ) : null}
+        {!tripClosed && !loading && error ? (
           <ErrorState
             title="Unavailable"
             message={error}
@@ -234,7 +264,7 @@ export function LiveConvoyScreen() {
             onAction={load}
           />
         ) : null}
-        {!loading && !error && !snap?.session ? (
+        {!tripClosed && !loading && !error && !snap?.session ? (
           <>
             <Text style={{color: theme.text}}>No active live convoy for this trip.</Text>
             {canManage ? (
@@ -247,7 +277,7 @@ export function LiveConvoyScreen() {
             ) : null}
           </>
         ) : null}
-        {!loading && snap?.session ? (
+        {!tripClosed && !loading && snap?.session ? (
           <>
             <View style={styles.map}>
               <AdventureMap markers={markers} showsUserLocation={sharing} />

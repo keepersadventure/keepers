@@ -77,7 +77,7 @@ export function ScoutSubmitScreen() {
   };
 
   return (
-    <Screen>
+    <Screen scroll>
       <BackHeader title="Route Scouting" />
       <View style={styles.body}>
         <Text style={{color: theme.textMuted, marginBottom: spacing.md}}>

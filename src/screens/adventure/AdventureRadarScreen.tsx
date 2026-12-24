@@ -71,7 +71,7 @@ export function AdventureRadarScreen() {
   );
 
   return (
-    <Screen>
+    <Screen scroll>
       <BackHeader title="Keepers Radar" />
       <View style={styles.body}>
         <Text style={{color: theme.textMuted, marginBottom: spacing.md}}>
@@ -147,9 +147,7 @@ export function AdventureRadarScreen() {
                   style={[styles.card, {backgroundColor: theme.surface}]}>
                   <Text style={{color: theme.text}}>{r.title}</Text>
                   <Text style={{color: theme.accent, fontSize: 12, marginTop: 4}}>
-                    {r.isOfficialSafetyFact
-                      ? 'Verified'
-                      : `${r.verificationLabel} — not a verified safety fact`}
+                    {r.isOfficialSafetyFact ? 'Verified' : 'Reviewed report'}
                   </Text>
                 </View>
               ))

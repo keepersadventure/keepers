@@ -55,7 +55,7 @@ export function AdventureRouteDetailScreen() {
     })) || [];
 
   return (
-    <Screen>
+    <Screen scroll>
       <BackHeader title={route?.title || 'Route'} />
       {loading ? <LoadingState label="Loading route…" /> : null}
       {!loading && error ? (
@@ -98,12 +98,6 @@ export function AdventureRouteDetailScreen() {
             {route.distanceKm != null ? ` · ${route.distanceKm} km` : ''}
             {route.terrain ? ` · ${route.terrain}` : ''}
           </Text>
-          <Text style={{color: theme.accent, marginBottom: spacing.sm}}>
-            Verification: {route.verificationStatus}
-            {route.verificationStatus !== 'verified'
-              ? ' (not an official safety guarantee)'
-              : ''}
-          </Text>
           {route.description ? (
             <Text style={{color: theme.text, lineHeight: 22}}>
               {route.description}
@@ -125,7 +119,7 @@ export function AdventureRouteDetailScreen() {
                 <Text style={{color: theme.accent, fontSize: 12, marginTop: 4}}>
                   {s.isOfficialSafetyFact
                     ? 'Verified safety information'
-                    : `Community / reviewed — ${s.verificationLabel} (not a verified safety fact)`}
+                    : 'Reviewed community report'}
                 </Text>
                 {s.conditionNotes ? (
                   <Text style={{color: theme.textMuted, marginTop: 6}}>

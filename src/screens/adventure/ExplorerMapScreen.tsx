@@ -11,6 +11,7 @@ import {
   BackHeader,
   EmptyState,
   ErrorState,
+  Icon,
   LoadingState,
   Screen,
 } from '../../components';
@@ -95,6 +96,10 @@ export function ExplorerMapScreen() {
 
   const center = markers[0]?.coordinate;
 
+  const openRoute = (routeId: string) => {
+    navigation.navigate('AdventureRouteDetail', {routeId});
+  };
+
   return (
     <Screen scroll={false}>
       <BackHeader title="Explorer Map" />
@@ -174,28 +179,44 @@ export function ExplorerMapScreen() {
           ? routes.map(route => (
               <Pressable
                 key={route.id}
-                onPress={() =>
-                  navigation.navigate('AdventureRouteDetail', {
-                    routeId: route.id,
-                  })
-                }
+                onPress={() => openRoute(route.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`View ${route.title}`}
                 style={({pressed}) => [
                   styles.row,
                   {backgroundColor: theme.surface, opacity: pressed ? 0.85 : 1},
                 ]}>
-                <Text style={[styles.rowTitle, {color: theme.text}]}>
-                  {route.title}
-                </Text>
-                <Text style={{color: theme.textMuted, fontSize: 13}}>
-                  {route.category} · {route.difficulty}
-                  {route.distanceKm != null ? ` · ${route.distanceKm} km` : ''}
-                  {route.region ? ` · ${route.region}` : ''}
-                </Text>
-                <Text style={[styles.verify, {color: theme.accent}]}>
-                  {route.verificationStatus === 'verified'
-                    ? 'Verified route'
-                    : `Status: ${route.verificationStatus}`}
-                </Text>
+                <View style={styles.rowCopy}>
+                  <Text style={[styles.rowTitle, {color: theme.text}]}>
+                    {route.title}
+                  </Text>
+                  <Text style={{color: theme.textMuted, fontSize: 13}}>
+                    {route.category} · {route.difficulty}
+                    {route.distanceKm != null ? ` · ${route.distanceKm} km` : ''}
+                    {route.region ? ` · ${route.region}` : ''}
+                  </Text>
+                  {route.verificationStatus === 'verified' ? (
+                    <Text style={[styles.verify, {color: theme.accent}]}>
+                      Verified route
+                    </Text>
+                  ) : null}
+                </View>
+                <Pressable
+                  onPress={() => openRoute(route.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`View ${route.title}`}
+                  style={({pressed}) => [
+                    styles.viewBtn,
+                    {
+                      borderColor: theme.accent,
+                      opacity: pressed ? 0.8 : 1,
+                    },
+                  ]}>
+                  <Text style={[styles.viewBtnLabel, {color: theme.accent}]}>
+                    View
+                  </Text>
+                  <Icon name="chevron-right" size={14} color={theme.accent} />
+                </Pressable>
               </Pressable>
             ))
           : null}
@@ -234,7 +255,21 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: 8,
     marginBottom: spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
+  rowCopy: {flex: 1, minWidth: 0},
   rowTitle: {fontSize: 16, fontWeight: '600', marginBottom: 4},
   verify: {fontSize: 12, marginTop: 6},
+  viewBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  viewBtnLabel: {fontSize: 13, fontWeight: '600'},
 });

@@ -733,14 +733,16 @@ export function TripDetailsScreen({navigation, route}: Props) {
               currentUserId={user.id}
             />
 
-            <Button
-              label="Live convoy tracking"
-              variant="secondary"
-              onPress={() =>
-                navigation.navigate('LiveConvoy', {tripId: trip.id})
-              }
-              style={{marginTop: spacing.sm}}
-            />
+            {!isPast && !isCancelled ? (
+              <Button
+                label="Live convoy tracking"
+                variant="secondary"
+                onPress={() =>
+                  navigation.navigate('LiveConvoy', {tripId: trip.id})
+                }
+                style={{marginTop: spacing.sm}}
+              />
+            ) : null}
 
             {isPast && reviewInvite?.canReviewTrip ? (
               <View style={[surfaces.glass, styles.reviewInvite]}>

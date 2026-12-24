@@ -12,6 +12,7 @@ export function useThemeColors() {
     surface: dark ? colors.charcoal : colors.white,
     text: dark ? colors.ivory : '#121212',
     textMuted: dark ? colors.greige : colors.stone,
+    textSoft: dark ? colors.stone : '#6B6B6B',
     border: dark ? colors.glassBorder : 'rgba(18, 18, 18, 0.12)',
     inverse: dark ? colors.ivory : colors.black,
     onInverse: dark ? colors.black : colors.ivory,
