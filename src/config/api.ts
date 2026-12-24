@@ -2,7 +2,7 @@
  * Keepers mobile → Express API base URL from `.env` (via react-native-dotenv).
  *
  * Set `API_BASE_URL` in the project root `.env`:
- * - Production:       https://keepers-admin-portal.onrender.com/api
+ * - Production:       https://keepers-admin-portal-k760.onrender.com/api
  * - Staging (debug):  use `.env.staging` swap — see docs/ops/STAGING_ENVIRONMENT_ESTABLISHMENT.md
  * - Android emulator: http://10.0.2.2:4000/api
  * - iOS simulator:    http://127.0.0.1:4000/api
@@ -13,7 +13,7 @@
 import {API_BASE_URL as ENV_API_BASE_URL} from '@env';
 
 const FALLBACK_API_BASE_URL =
-  'https://keepers-admin-portal.onrender.com/api';
+  'https://keepers-admin-portal-k760.onrender.com/api';
 
 export const API_BASE_URL = (ENV_API_BASE_URL || FALLBACK_API_BASE_URL).replace(
   /\/$/,
