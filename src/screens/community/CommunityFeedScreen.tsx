@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Text,
   View,
+  ViewToken,
 } from 'react-native';
 import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -78,6 +79,27 @@ export function CommunityFeedScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [feedFocused, setFeedFocused] = useState(false);
+  const [activeVideoPostId, setActiveVideoPostId] = useState<string | null>(
+    null,
+  );
+  const viewabilityConfig = useRef({
+    itemVisiblePercentThreshold: 60,
+    minimumViewTime: 80,
+  }).current;
+  const onViewableItemsChanged = useRef(
+    ({viewableItems}: {viewableItems: ViewToken[]}) => {
+      const visibleVideo = viewableItems.find(token => {
+        const post = token.item as CommunityPost | undefined;
+        return (
+          token.isViewable && post?.media?.[0]?.mediaType === 'video'
+        );
+      });
+      const nextId =
+        (visibleVideo?.item as CommunityPost | undefined)?.id ?? null;
+      setActiveVideoPostId(nextId);
+    },
+  ).current;
 
   const loadFeed = useCallback(async (mode: 'initial' | 'refresh' | 'more') => {
     if (mode === 'more' && !cursorRef.current) return;
@@ -118,7 +140,12 @@ export function CommunityFeedScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      setFeedFocused(true);
       void loadFeed('initial');
+      return () => {
+        setFeedFocused(false);
+        setActiveVideoPostId(null);
+      };
     }, [loadFeed]),
   );
 
@@ -208,25 +235,22 @@ export function CommunityFeedScreen() {
         ) : null}
         {thumb ? (
           thumb.mediaType === 'video' ? (
-            thumb.thumbUrl ? (
-              <View style={styles.thumbWrap}>
-                <RemoteImage
-                  uri={communityAssetUrl(thumb.thumbUrl)}
-                  style={styles.thumbInner}
-                />
-                <View style={styles.playBadge} pointerEvents="none">
-                  <Icon name="play" size={18} color="#fff" />
-                </View>
-              </View>
-            ) : (
+            <View pointerEvents="none">
               <VideoPlayer
                 uri={communityAssetUrl(thumb.mediaUrl)}
+                poster={
+                  thumb.thumbUrl
+                    ? communityAssetUrl(thumb.thumbUrl)
+                    : undefined
+                }
                 label="Community video preview"
-                active={false}
+                active={feedFocused && activeVideoPostId === item.id}
                 muted
+                repeat
+                showInactiveHint={false}
                 style={styles.videoThumb}
               />
-            )
+            </View>
           ) : (
             <RemoteImage
               uri={communityAssetUrl(thumb.thumbUrl || thumb.mediaUrl)}
@@ -346,6 +370,8 @@ export function CommunityFeedScreen() {
           if (!loadingMore && nextCursor) void loadFeed('more');
         }}
         onEndReachedThreshold={0.4}
+        viewabilityConfig={viewabilityConfig}
+        onViewableItemsChanged={onViewableItemsChanged}
         ListEmptyComponent={
           <EmptyState
             title="No posts yet"
@@ -379,16 +405,6 @@ const styles = StyleSheet.create({
   author: {...typography.body, fontWeight: '600'},
   meta: {...typography.caption},
   body: {...typography.body, marginTop: spacing.sm},
-  thumbWrap: {
-    marginTop: spacing.sm,
-    height: 180,
-    borderRadius: 8,
-    overflow: 'hidden',
-  },
-  thumbInner: {
-    width: '100%',
-    height: '100%',
-  },
   thumb: {
     width: '100%',
     height: 180,
@@ -399,17 +415,6 @@ const styles = StyleSheet.create({
     width: '100%',
     marginTop: spacing.sm,
     borderRadius: 8,
-  },
-  playBadge: {
-    position: 'absolute',
-    right: spacing.sm,
-    bottom: spacing.sm,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   actions: {
     flexDirection: 'row',

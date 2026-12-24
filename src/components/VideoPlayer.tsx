@@ -32,6 +32,8 @@ type Props = {
   repeat?: boolean;
   resizeMode?: 'cover' | 'contain' | 'stretch';
   poster?: string;
+  /** Feed autoplay hides the tap-to-play chip on paused clips. */
+  showInactiveHint?: boolean;
 };
 
 /**
@@ -49,6 +51,7 @@ export function VideoPlayer({
   repeat,
   resizeMode = 'cover',
   poster,
+  showInactiveHint = true,
 }: Props) {
   const theme = useThemeColors();
   const [loading, setLoading] = useState(true);
@@ -136,7 +139,7 @@ export function VideoPlayer({
             </View>
           ) : null}
 
-          {!active && !loading && !error ? (
+          {showInactiveHint && !active && !loading && !error ? (
             <View style={styles.inactiveHint} pointerEvents="none">
               <Text style={styles.inactiveHintText}>Tap to play</Text>
             </View>
