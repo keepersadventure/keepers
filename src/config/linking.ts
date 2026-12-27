@@ -11,7 +11,7 @@ export const RESET_PASSWORD_PATH = 'auth/reset-password';
  * The page forwards tokens into keepers://…?access_token=… (query, not hash).
  */
 export const MOBILE_RESET_BRIDGE_URL =
-  'https://keepers-admin-portal.vercel.app/auth/mobile-reset';
+  'https://admin.keepersadventures.com/auth/mobile-reset';
 
 export const RESET_REDIRECT_URL = MOBILE_RESET_BRIDGE_URL;
 export const APP_RESET_DEEP_LINK = `${APP_SCHEME}://${RESET_PASSWORD_PATH}`;
